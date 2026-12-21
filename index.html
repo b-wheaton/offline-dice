@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f12">
+  <title>Dice</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <style>
+    :root {
+      --bg: #0e0f12;
+      --surface: #17191f;
+      --surface-active: #232732;
+      --border: #262a35;
+      --text: #eef0f4;
+      --muted: #8b92a5;
+      --accent: #6ea8fe;
+      --ready: #51cf66;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top) 14px calc(12px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 2px 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ready { background: var(--ready); }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      touch-action: manipulation;
+    }
+    .chip-btn.on { color: var(--text); border-color: var(--accent); }
+    .chip-btn:active { background: var(--surface-active); }
+
+    /* Saved presets row */
+    .presets-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+      flex-shrink: 0;
+      min-height: 36px;
+    }
+    .presets-bar::-webkit-scrollbar { display: none; }
+
+    .presets-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .preset-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .preset-pill.active {
+      border-color: var(--accent);
+      background: #1b2434;
+    }
+
+    .preset-load {
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      padding: 6px 10px 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      touch-action: manipulation;
+    }
+    .preset-load:active { background: var(--surface-active); }
+
+    .preset-del {
+      background: transparent;
+      border: 0;
+      border-left: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      line-height: 1;
+      touch-action: manipulation;
+    }
+    .preset-del:active { background: var(--surface-active); color: var(--text); }
+
+    /* Result / Staged display */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px 14px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 128px;
+      max-height: 34dvh;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stage-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .stage-summary {
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .stage-summary strong {
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .stage-dice {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow-y: auto;
+      margin: auto 0;
+      padding: 2px 0;
+    }
+
+    .stage-empty {
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 18px 8px;
+    }
+
+    .result-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .die-tile {
+      min-width: 52px;
+      padding: 5px 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--die-border);
+      background: var(--die-bg);
+      color: var(--die-text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .die-tile.staged {
+      border-style: dashed;
+      opacity: 0.62;
+    }
+
+    .die-tile.pop {
+      animation: pop 150ms ease-out;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.88); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .die-label {
+      font-size: 0.64rem;
+      opacity: 0.78;
+      margin-bottom: 3px;
+      letter-spacing: 0.02em;
+    }
+
+    .die-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    /* Scrollable history */
+    .history {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 2px 0;
+    }
+
+    .history-empty {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text);
+      text-align: left;
+      width: 100%;
+      touch-action: manipulation;
+    }
+    .history-item:active { background: var(--surface-active); }
+
+    .history-left {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-die {
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--die-border);
+      background: var(--die-bg);
+      color: var(--die-text);
+    }
+
+    .history-total {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* Thumb-zone controls */
+    .controls {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    /* Staged tray bar */
+    .tray-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+      min-height: 44px;
+    }
+
+    .tray-chips {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tray-chips::-webkit-scrollbar { display: none; }
+
+    .tray-placeholder {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+
+    .tray-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--die-border);
+      background: var(--die-bg);
+      color: var(--die-text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+    .tray-chip:active { opacity: 0.75; }
+
+    .tray-action {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+    .tray-action:active:not(:disabled) { background: var(--surface-active); }
+    .tray-action:disabled { opacity: 0.35; }
+    .tray-action.save { border-color: var(--accent); color: var(--accent); }
+
+    /* Color swatches */
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      padding: 2px 2px;
+    }
+
+    .swatch {
+      height: 32px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background: var(--swatch);
+      position: relative;
+      touch-action: manipulation;
+    }
+    .swatch[data-color="black"] {
+      border-color: #4b5563;
+    }
+    .swatch.active {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+      transform: scale(1.04);
+    }
+
+    /* Dice grid + Roll */
+    .dice-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .die-btn {
+      height: 54px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-size: 1.02rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: transform 60ms ease, background 60ms ease;
+    }
+    .die-btn:active:not(:disabled) {
+      background: var(--surface-active);
+      transform: scale(0.96);
+    }
+
+    .die-btn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--active-swatch, #7d8597);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .die-btn.roll-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b101a;
+      font-weight: 700;
+    }
+    .die-btn.roll-btn:active:not(:disabled) {
+      background: #8bb9fe;
+    }
+    .die-btn:disabled {
+      opacity: 0.35;
+    }
+
+    /* Native modal for saving presets */
+    dialog {
+      width: min(360px, calc(100vw - 32px));
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.68);
+    }
+
+    .dialog-title {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .dialog-sub {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dialog-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .dialog-input:focus { border-color: var(--accent); }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .dialog-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .dialog-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b101a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="status">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Caching…</span>
+    </div>
+    <div class="header-actions">
+      <button id="hapticsBtn" class="chip-btn on" type="button">Haptics</button>
+      <button id="clearLogBtn" class="chip-btn" type="button">Clear Log</button>
+    </div>
+  </header>
+
+  <section id="presetsBar" class="presets-bar" aria-label="Saved setups"></section>
+
+  <section class="stage" aria-live="polite">
+    <div class="stage-header">
+      <div id="stageTitle" class="stage-title">Ready</div>
+      <div id="stageSummary" class="stage-summary"></div>
+    </div>
+    <div id="stageDice" class="stage-dice"></div>
+  </section>
+
+  <section id="historyList" class="history" aria-label="Roll history"></section>
+
+  <section class="controls">
+    <div class="tray-bar">
+      <div id="trayChips" class="tray-chips" aria-label="Staged dice"></div>
+      <button id="savePresetBtn" class="tray-action save" type="button" disabled>Save</button>
+      <button id="clearTrayBtn" class="tray-action" type="button" disabled>Clear</button>
+    </div>
+
+    <div id="swatchRow" class="swatch-row" role="radiogroup" aria-label="Die color"></div>
+
+    <div id="diceGrid" class="dice-grid">
+      <button class="die-btn" type="button" data-sides="4"><span class="die-btn-dot"></span>d4</button>
+      <button class="die-btn" type="button" data-sides="6"><span class="die-btn-dot"></span>d6</button>
+      <button class="die-btn" type="button" data-sides="8"><span class="die-btn-dot"></span>d8</button>
+      <button class="die-btn" type="button" data-sides="10"><span class="die-btn-dot"></span>d10</button>
+      <button class="die-btn" type="button" data-sides="12"><span class="die-btn-dot"></span>d12</button>
+      <button class="die-btn" type="button" data-sides="20"><span class="die-btn-dot"></span>d20</button>
+      <button class="die-btn" type="button" data-sides="100"><span class="die-btn-dot"></span>d100</button>
+      <button id="rollBtn" class="die-btn roll-btn" type="button" disabled>Roll</button>
+    </div>
+  </section>
+
+  <dialog id="saveDialog">
+    <form id="saveForm" method="dialog">
+      <h2 class="dialog-title">Save Setup</h2>
+      <p id="saveDialogPreview" class="dialog-sub"></p>
+      <input
+        id="presetNameInput"
+        class="dialog-input"
+        type="text"
+        maxlength="32"
+        placeholder="e.g. Ironsworn"
+        autocomplete="off"
+        required
+      >
+      <div class="dialog-actions">
+        <button id="cancelSaveBtn" class="dialog-btn" type="button">Cancel</button>
+        <button class="dialog-btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = 'offline_dice_v2';
+    const MAX_HISTORY = 50;
+    const MAX_POOL_DICE = 50;
+
+    const COLORS = {
+      gray:   { label: 'Gray',   swatch: '#7d8597', bg: '#353a45', border: '#8b95a7', text: '#f3f4f6' },
+      red:    { label: 'Red',    swatch: '#ef4444', bg: '#581c24', border: '#ef4444', text: '#fee2e2' },
+      blue:   { label: 'Blue',   swatch: '#3b82f6', bg: '#17335c', border: '#3b82f6', text: '#dbeafe' },
+      green:  { label: 'Green',  swatch: '#22c55e', bg: '#16422c', border: '#22c55e', text: '#dcfce7' },
+      yellow: { label: 'Yellow', swatch: '#eab308', bg: '#4f3b0e', border: '#eab308', text: '#fef9c3' },
+      purple: { label: 'Purple', swatch: '#a855f7', bg: '#381f57', border: '#a855f7', text: '#f3e8ff' },
+      white:  { label: 'White',  swatch: '#f3f4f6', bg: '#e5e7eb', border: '#ffffff', text: '#111827' },
+      black:  { label: 'Black',  swatch: '#181b22', bg: '#0a0b0e', border: '#525969', text: '#f9fafb' }
+    };
+
+    const DEFAULT_PRESETS = [
+      {
+        id: 'preset-ironsworn',
+        name: 'Ironsworn',
+        pool: [
+          { sides: 6, color: 'gray', count: 1 },
+          { sides: 10, color: 'red', count: 2 }
+        ]
+      }
+    ];
+
+    const state = {
+      activeColor: 'gray',
+      haptics: true,
+      pool: [],
+      activePresetId: null,
+      stage: {
+        mode: 'empty',
+        presetName: null,
+        groups: [],
+        total: 0
+      },
+      presets: [],
+      history: []
+    };
+
+    const els = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      hapticsBtn: document.getElementById('hapticsBtn'),
+      clearLogBtn: document.getElementById('clearLogBtn'),
+      presetsBar: document.getElementById('presetsBar'),
+      stageTitle: document.getElementById('stageTitle'),
+      stageSummary: document.getElementById('stageSummary'),
+      stageDice: document.getElementById('stageDice'),
+      historyList: document.getElementById('historyList'),
+      trayChips: document.getElementById('trayChips'),
+      savePresetBtn: document.getElementById('savePresetBtn'),
+      clearTrayBtn: document.getElementById('clearTrayBtn'),
+      swatchRow: document.getElementById('swatchRow'),
+      diceGrid: document.getElementById('diceGrid'),
+      rollBtn: document.getElementById('rollBtn'),
+      saveDialog: document.getElementById('saveDialog'),
+      saveForm: document.getElementById('saveForm'),
+      saveDialogPreview: document.getElementById('saveDialogPreview'),
+      presetNameInput: document.getElementById('presetNameInput'),
+      cancelSaveBtn: document.getElementById('cancelSaveBtn')
+    };
+
+    // Unbiased CSPRNG integer in [1, sides] via rejection sampling
+    function rollDie(sides) {
+      const maxUint32 = 0x100000000;
+      const limit = maxUint32 - (maxUint32 % sides);
+      const buf = new Uint32Array(1);
+      let val;
+      do {
+        crypto.getRandomValues(buf);
+        val = buf[0];
+      } while (val >= limit);
+      return (val % sides) + 1;
+    }
+
+    function clonePool(pool) {
+      return pool.map((g) => ({ sides: g.sides, color: g.color, count: g.count }));
+    }
+
+    function getColorDef(colorKey) {
+      return COLORS[colorKey] || COLORS.gray;
+    }
+
+    function applyDieColorVars(el, colorKey) {
+      const c = getColorDef(colorKey);
+      el.style.setProperty('--die-bg', c.bg);
+      el.style.setProperty('--die-border', c.border);
+      el.style.setProperty('--die-text', c.text);
+    }
+
+    function totalPoolDice(pool) {
+      return pool.reduce((sum, g) => sum + g.count, 0);
+    }
+
+    function formatPoolLabel(pool) {
+      return pool.map((g) => `${g.count}d${g.sides}`).join(' + ');
+    }
+
+    function pulse(ms = 14) {
+      if (state.haptics && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(ms);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeColor: state.activeColor,
+          haptics: state.haptics,
+          presets: state.presets,
+          history: state.history
+        }));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed.activeColor && COLORS[parsed.activeColor]) {
+          state.activeColor = parsed.activeColor;
+        }
+        if (typeof parsed.haptics === 'boolean') state.haptics = parsed.haptics;
+        if (Array.isArray(parsed.presets)) state.presets = parsed.presets;
+        if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, MAX_HISTORY);
+      } catch (_) {
+        state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
+      }
+    }
+
+    function syncStageToTray(presetName = null) {
+      if (state.pool.length === 0) {
+        state.stage = { mode: 'empty', presetName: null, groups: [], total: 0 };
+        return;
+      }
+      state.stage = {
+        mode: 'staged',
+        presetName,
+        groups: state.pool.map((g) => ({
+          sides: g.sides,
+          color: g.color,
+          rolls: Array(g.count).fill(1)
+        })),
+        total: totalPoolDice(state.pool)
+      };
+    }
+
+    function addDieToPool(sides) {
+      if (totalPoolDice(state.pool) >= MAX_POOL_DICE) {
+        pulse(25);
+        return;
+      }
+      const existing = state.pool.find(
+        (g) => g.sides === sides && g.color === state.activeColor
+      );
+      if (existing) {
+        existing.count += 1;
+      } else {
+        state.pool.push({ sides, color: state.activeColor, count: 1 });
+      }
+      state.activePresetId = null;
+      syncStageToTray(null);
+      pulse(8);
+      renderAll();
+    }
+
+    function decrementPoolGroup(index) {
+      const group = state.pool[index];
+      if (!group) return;
+      group.count -= 1;
+      if (group.count <= 0) state.pool.splice(index, 1);
+      state.activePresetId = null;
+      syncStageToTray(null);
+      pulse(8);
+      renderAll();
+    }
+
+    function clearTray() {
+      state.pool = [];
+      state.activePresetId = null;
+      syncStageToTray(null);
+      pulse(8);
+      renderAll();
+    }
+
+    function executeRoll() {
+      if (state.pool.length === 0) return;
+
+      const activePreset = state.presets.find((p) => p.id === state.activePresetId);
+      const presetName = activePreset ? activePreset.name : null;
+
+      const groups = state.pool.map((g) => ({
+        sides: g.sides,
+        color: g.color,
+        rolls: Array.from({ length: g.count }, () => rollDie(g.sides))
+      }));
+
+      const total = groups.reduce(
+        (sum, g) => sum + g.rolls.reduce((a, b) => a + b, 0),
+        0
+      );
+
+      state.stage = {
+        mode: 'rolled',
+        presetName,
+        groups,
+        total
+      };
+
+      state.history.unshift({
+        presetName,
+        pool: clonePool(state.pool),
+        groups,
+        total
+      });
+      if (state.history.length > MAX_HISTORY) state.history.pop();
+
+      saveState();
+      pulse(18);
+      renderAll(true);
+    }
+
+    function handlePresetTap(preset) {
+      // If already loaded in tray, second tap rolls immediately
+      if (state.activePresetId === preset.id && state.pool.length > 0) {
+        executeRoll();
+        return;
+      }
+      // First tap loads setup into tray with dice staged at 1
+      state.pool = clonePool(preset.pool);
+      state.activePresetId = preset.id;
+      syncStageToTray(preset.name);
+      pulse(10);
+      renderAll();
+    }
+
+    function loadHistoryEntry(entry) {
+      if (!Array.isArray(entry.pool) || entry.pool.length === 0) return;
+      state.pool = clonePool(entry.pool);
+      const matchingPreset = entry.presetName
+        ? state.presets.find((p) => p.name === entry.presetName)
+        : null;
+      state.activePresetId = matchingPreset ? matchingPreset.id : null;
+      syncStageToTray(matchingPreset ? matchingPreset.name : entry.presetName);
+      pulse(10);
+      renderAll();
+    }
+
+    function deletePreset(preset) {
+      if (!confirm(`Delete setup "${preset.name}"?`)) return;
+      state.presets = state.presets.filter((p) => p.id !== preset.id);
+      if (state.activePresetId === preset.id) {
+        state.activePresetId = null;
+        if (state.stage.mode === 'staged') state.stage.presetName = null;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function openSaveDialog() {
+      if (state.pool.length === 0) return;
+      const activePreset = state.presets.find((p) => p.id === state.activePresetId);
+      els.saveDialogPreview.textContent = formatPoolLabel(state.pool);
+      els.presetNameInput.value = activePreset ? activePreset.name : '';
+      els.saveDialog.showModal();
+      els.presetNameInput.focus();
+      els.presetNameInput.select();
+    }
+
+    function saveCurrentAsPreset(name) {
+      const trimmed = name.trim();
+      if (!trimmed || state.pool.length === 0) return;
+
+      const existing = state.presets.find(
+        (p) => p.name.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (existing) {
+        existing.name = trimmed;
+        existing.pool = clonePool(state.pool);
+        state.activePresetId = existing.id;
+      } else {
+        const id = `preset-${Date.now()}`;
+        state.presets.push({ id, name: trimmed, pool: clonePool(state.pool) });
+        state.activePresetId = id;
+      }
+
+      if (state.stage.mode !== 'empty') {
+        state.stage.presetName = trimmed;
+      }
+      saveState();
+      pulse(12);
+      renderAll();
+    }
+
+    // Rendering
+    function renderSwatches() {
+      const frag = document.createDocumentFragment();
+      for (const [key, def] of Object.entries(COLORS)) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch' + (state.activeColor === key ? ' active' : '');
+        btn.dataset.color = key;
+        btn.style.setProperty('--swatch', def.swatch);
+        btn.setAttribute('aria-label', def.label);
+        btn.setAttribute('aria-checked', String(state.activeColor === key));
+        btn.setAttribute('role', 'radio');
+        frag.appendChild(btn);
+      }
+      els.swatchRow.replaceChildren(frag);
+      els.diceGrid.style.setProperty('--active-swatch', getColorDef(state.activeColor).swatch);
+    }
+
+    function renderPresets() {
+      if (state.presets.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'presets-empty';
+        empty.textContent = 'No saved setups yet — build a tray and tap Save.';
+        els.presetsBar.replaceChildren(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const preset of state.presets) {
+        const pill = document.createElement('div');
+        pill.className = 'preset-pill' + (state.activePresetId === preset.id ? ' active' : '');
+
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'preset-load';
+        loadBtn.textContent = preset.name;
+        loadBtn.addEventListener('click', () => handlePresetTap(preset));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'preset-del';
+        delBtn.setAttribute('aria-label', `Delete ${preset.name}`);
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => deletePreset(preset));
+
+        pill.append(loadBtn, delBtn);
+        frag.appendChild(pill);
+      }
+      els.presetsBar.replaceChildren(frag);
+    }
+
+    function renderStage(animateRoll = false) {
+      els.stageTitle.replaceChildren();
+      els.stageSummary.replaceChildren();
+
+      if (state.stage.mode === 'empty') {
+        els.stageTitle.textContent = 'Dice Tray';
+        const empty = document.createElement('div');
+        empty.className = 'stage-empty';
+        empty.textContent = 'Pick a color and tap dice below, or tap a saved setup.';
+        els.stageDice.replaceChildren(empty);
+        return;
+      }
+
+      const titleText = document.createElement('span');
+      titleText.textContent = state.stage.presetName || formatPoolLabel(
+        state.stage.groups.map((g) => ({ sides: g.sides, count: g.rolls.length }))
+      );
+      els.stageTitle.appendChild(titleText);
+
+      if (state.stage.mode === 'staged') {
+        const badge = document.createElement('span');
+        badge.className = 'stage-badge';
+        badge.textContent = 'Ready';
+        els.stageTitle.appendChild(badge);
+        els.stageSummary.textContent = state.activePresetId ? 'Tap again or Roll' : 'Tap Roll';
+      } else {
+        els.stageSummary.append('Total ');
+        const strong = document.createElement('strong');
+        strong.textContent = String(state.stage.total);
+        els.stageSummary.appendChild(strong);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const group of state.stage.groups) {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'result-group';
+
+        for (const val of group.rolls) {
+          const tile = document.createElement('div');
+          tile.className = 'die-tile';
+          if (state.stage.mode === 'staged') tile.classList.add('staged');
+          else if (animateRoll) tile.classList.add('pop');
+          applyDieColorVars(tile, group.color);
+
+          const label = document.createElement('span');
+          label.className = 'die-label';
+          label.textContent = `d${group.sides}`;
+
+          const valEl = document.createElement('span');
+          valEl.className = 'die-val';
+          valEl.textContent = String(val);
+
+          tile.append(label, valEl);
+          groupEl.appendChild(tile);
+        }
+        frag.appendChild(groupEl);
+      }
+      els.stageDice.replaceChildren(frag);
+    }
+
+    function renderTray() {
+      const hasDice = state.pool.length > 0;
+      els.savePresetBtn.disabled = !hasDice;
+      els.clearTrayBtn.disabled = !hasDice;
+      els.rollBtn.disabled = !hasDice;
+
+      if (!hasDice) {
+        const ph = document.createElement('span');
+        ph.className = 'tray-placeholder';
+        ph.textContent = 'Tap dice below to stage a roll';
+        els.trayChips.replaceChildren(ph);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.pool.forEach((group, index) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tray-chip';
+        applyDieColorVars(chip, group.color);
+        chip.textContent = `${group.count}d${group.sides}`;
+        chip.title = 'Tap to remove one';
+        chip.setAttribute('aria-label', `Remove one ${getColorDef(group.color).label} d${group.sides}`);
+        chip.addEventListener('click', () => decrementPoolGroup(index));
+        frag.appendChild(chip);
+      });
+      els.trayChips.replaceChildren(frag);
+    }
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'History appears here. Tap any past roll to stage it again.';
+        els.historyList.replaceChildren(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const entry of state.history) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'history-item';
+
+        const left = document.createElement('div');
+        left.className = 'history-left';
+
+        const title = document.createElement('div');
+        title.className = 'history-title';
+        const formula = formatPoolLabel(entry.pool || []);
+        title.textContent = entry.presetName ? `${entry.presetName} · ${formula}` : formula;
+
+        const pills = document.createElement('div');
+        pills.className = 'history-pills';
+        for (const group of entry.groups) {
+          for (const val of group.rolls) {
+            const chip = document.createElement('span');
+            chip.className = 'mini-die';
+            applyDieColorVars(chip, group.color);
+            chip.textContent = String(val);
+            pills.appendChild(chip);
+          }
+        }
+
+        left.append(title, pills);
+
+        const total = document.createElement('div');
+        total.className = 'history-total';
+        total.textContent = String(entry.total);
+
+        btn.append(left, total);
+        btn.addEventListener('click', () => loadHistoryEntry(entry));
+        frag.appendChild(btn);
+      }
+      els.historyList.replaceChildren(frag);
+    }
+
+    function renderControls() {
+      els.hapticsBtn.classList.toggle('on', state.haptics);
+    }
+
+    function renderAll(animateRoll = false) {
+      renderSwatches();
+      renderPresets();
+      renderStage(animateRoll);
+      renderTray();
+      renderHistory();
+      renderControls();
+    }
+
+    // Listeners
+    els.swatchRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-color]');
+      if (!btn) return;
+      state.activeColor = btn.dataset.color;
+      saveState();
+      pulse(8);
+      renderSwatches();
+    });
+
+    els.diceGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-sides]');
+      if (!btn) return;
+      addDieToPool(Number(btn.dataset.sides));
+    });
+
+    els.rollBtn.addEventListener('click', executeRoll);
+    els.clearTrayBtn.addEventListener('click', clearTray);
+    els.savePresetBtn.addEventListener('click', openSaveDialog);
+
+    els.cancelSaveBtn.addEventListener('click', () => els.saveDialog.close());
+    els.saveForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveCurrentAsPreset(els.presetNameInput.value);
+      els.saveDialog.close();
+    });
+
+    els.hapticsBtn.addEventListener('click', () => {
+      state.haptics = !state.haptics;
+      saveState();
+      renderControls();
+      pulse(10);
+    });
+
+    els.clearLogBtn.addEventListener('click', () => {
+      state.history = [];
+      saveState();
+      renderHistory();
+      pulse(8);
+    });
+
+    // Offline Service Worker + storage persistence
+    function updateStatus(ready) {
+      els.statusDot.classList.toggle('ready', ready);
+      els.statusText.textContent = !navigator.onLine
+        ? 'Offline'
+        : ready ? 'Offline ready' : 'Online';
+    }
+
+    window.addEventListener('online', () => updateStatus(Boolean(navigator.serviceWorker?.controller)));
+    window.addEventListener('offline', () => updateStatus(true));
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          await navigator.serviceWorker.register('./sw.js');
+          await navigator.serviceWorker.ready;
+          updateStatus(true);
+        } catch (_) {
+          updateStatus(false);
+        }
+      });
+    } else {
+      updateStatus(false);
+    }
+
+    navigator.storage?.persist?.();
+
+    // Init
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
