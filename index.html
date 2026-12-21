@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0e0f12">
-  <title>Dice</title>
+  <title>Dice & Cards</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <style>
@@ -17,6 +17,7 @@
       --muted: #8b92a5;
       --accent: #6ea8fe;
       --ready: #51cf66;
+      --card-red: #f87171;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -39,6 +40,8 @@
       padding: env(safe-area-inset-top) 14px calc(12px + env(safe-area-inset-bottom));
       gap: 8px;
     }
+
+    .hidden { display: none !important; }
 
     /* Header */
     header {
@@ -81,6 +84,43 @@
     }
     .chip-btn.on { color: var(--text); border-color: var(--accent); }
     .chip-btn:active { background: var(--surface-active); }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .mode-tab {
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+    .mode-tab.active {
+      background: var(--surface-active);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    /* Mode containers */
+    .view {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
     /* Saved presets row */
     .presets-bar {
@@ -241,7 +281,8 @@
       opacity: 0.62;
     }
 
-    .die-tile.pop {
+    .die-tile.pop,
+    .playing-card.pop {
       animation: pop 150ms ease-out;
     }
 
@@ -479,6 +520,151 @@
       opacity: 0.35;
     }
 
+    /* Cards view */
+    .card-stage {
+      min-height: 210px;
+      max-height: none;
+    }
+
+    .card-stage-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .playing-card {
+      width: 122px;
+      height: 168px;
+      border-radius: 14px;
+      background: #12141a;
+      border: 2px solid #353b4a;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--text);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .playing-card.red {
+      color: var(--card-red);
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: fit-content;
+      line-height: 1;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-center {
+      text-align: center;
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+    .card-center.joker-text {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card-discard {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .discard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .discard-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: flex-start;
+    }
+
+    .card-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .card-chip.red {
+      color: var(--card-red);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .card-controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .card-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      height: 54px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      touch-action: manipulation;
+      transition: transform 60ms ease, background 60ms ease;
+    }
+    .action-btn:active:not(:disabled) {
+      background: var(--surface-active);
+      transform: scale(0.97);
+    }
+    .action-btn.on {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .action-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b101a;
+      font-weight: 700;
+    }
+    .action-btn.primary:active:not(:disabled) {
+      background: #8bb9fe;
+    }
+    .action-btn:disabled {
+      opacity: 0.35;
+    }
+
     /* Native modal for saving presets */
     dialog {
       width: min(360px, calc(100vw - 32px));
@@ -551,38 +737,78 @@
     </div>
   </header>
 
-  <section id="presetsBar" class="presets-bar" aria-label="Saved setups"></section>
+  <nav class="mode-tabs" role="tablist" aria-label="Tool mode">
+    <button id="tabDice" class="mode-tab active" type="button" role="tab" aria-selected="true">Dice</button>
+    <button id="tabCards" class="mode-tab" type="button" role="tab" aria-selected="false">Cards</button>
+  </nav>
 
-  <section class="stage" aria-live="polite">
-    <div class="stage-header">
-      <div id="stageTitle" class="stage-title">Ready</div>
-      <div id="stageSummary" class="stage-summary"></div>
-    </div>
-    <div id="stageDice" class="stage-dice"></div>
-  </section>
+  <!-- DICE VIEW -->
+  <main id="diceView" class="view">
+    <section id="presetsBar" class="presets-bar" aria-label="Saved setups"></section>
 
-  <section id="historyList" class="history" aria-label="Roll history"></section>
+    <section class="stage" aria-live="polite">
+      <div class="stage-header">
+        <div id="stageTitle" class="stage-title">Ready</div>
+        <div id="stageSummary" class="stage-summary"></div>
+      </div>
+      <div id="stageDice" class="stage-dice"></div>
+    </section>
 
-  <section class="controls">
-    <div class="tray-bar">
-      <div id="trayChips" class="tray-chips" aria-label="Staged dice"></div>
-      <button id="savePresetBtn" class="tray-action save" type="button" disabled>Save</button>
-      <button id="clearTrayBtn" class="tray-action" type="button" disabled>Clear</button>
-    </div>
+    <section id="historyList" class="history" aria-label="Roll history"></section>
 
-    <div id="swatchRow" class="swatch-row" role="radiogroup" aria-label="Die color"></div>
+    <section class="controls">
+      <div class="tray-bar">
+        <div id="trayChips" class="tray-chips" aria-label="Staged dice"></div>
+        <button id="savePresetBtn" class="tray-action save" type="button" disabled>Save</button>
+        <button id="clearTrayBtn" class="tray-action" type="button" disabled>Clear</button>
+      </div>
 
-    <div id="diceGrid" class="dice-grid">
-      <button class="die-btn" type="button" data-sides="4"><span class="die-btn-dot"></span>d4</button>
-      <button class="die-btn" type="button" data-sides="6"><span class="die-btn-dot"></span>d6</button>
-      <button class="die-btn" type="button" data-sides="8"><span class="die-btn-dot"></span>d8</button>
-      <button class="die-btn" type="button" data-sides="10"><span class="die-btn-dot"></span>d10</button>
-      <button class="die-btn" type="button" data-sides="12"><span class="die-btn-dot"></span>d12</button>
-      <button class="die-btn" type="button" data-sides="20"><span class="die-btn-dot"></span>d20</button>
-      <button class="die-btn" type="button" data-sides="100"><span class="die-btn-dot"></span>d100</button>
-      <button id="rollBtn" class="die-btn roll-btn" type="button" disabled>Roll</button>
-    </div>
-  </section>
+      <div id="swatchRow" class="swatch-row" role="radiogroup" aria-label="Die color"></div>
+
+      <div id="diceGrid" class="dice-grid">
+        <button class="die-btn" type="button" data-sides="4"><span class="die-btn-dot"></span>d4</button>
+        <button class="die-btn" type="button" data-sides="6"><span class="die-btn-dot"></span>d6</button>
+        <button class="die-btn" type="button" data-sides="8"><span class="die-btn-dot"></span>d8</button>
+        <button class="die-btn" type="button" data-sides="10"><span class="die-btn-dot"></span>d10</button>
+        <button class="die-btn" type="button" data-sides="12"><span class="die-btn-dot"></span>d12</button>
+        <button class="die-btn" type="button" data-sides="20"><span class="die-btn-dot"></span>d20</button>
+        <button class="die-btn" type="button" data-sides="100"><span class="die-btn-dot"></span>d100</button>
+        <button id="rollBtn" class="die-btn roll-btn" type="button" disabled>Roll</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- CARDS VIEW -->
+  <main id="cardsView" class="view hidden">
+    <section class="stage card-stage" aria-live="polite">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span id="deckTitle">Standard Deck</span>
+        </div>
+        <div id="deckCount" class="stage-summary"><strong>52</strong> / 52 left</div>
+      </div>
+      <div id="cardStageBody" class="card-stage-body"></div>
+    </section>
+
+    <section class="card-discard" aria-label="Drawn cards">
+      <div class="discard-header">
+        <span>Drawn Pile (newest first)</span>
+        <span id="drawnCount">0 drawn</span>
+      </div>
+      <div id="discardGrid" class="discard-grid"></div>
+    </section>
+
+    <section class="controls">
+      <div class="card-controls-row">
+        <button id="jokersToggleBtn" class="action-btn" type="button">Jokers: Off (52)</button>
+        <button id="shuffleDeckBtn" class="action-btn" type="button">Shuffle Full Deck</button>
+      </div>
+      <div class="card-actions-row">
+        <button id="drawThreeBtn" class="action-btn" type="button">Draw 3</button>
+        <button id="drawOneBtn" class="action-btn primary" type="button">Draw Card</button>
+      </div>
+    </section>
+  </main>
 
   <dialog id="saveDialog">
     <form id="saveForm" method="dialog">
@@ -605,7 +831,8 @@
   </dialog>
 
   <script>
-    const STORAGE_KEY = 'offline_dice_v2';
+    const STORAGE_KEY = 'offline_dice_v3';
+    const LEGACY_V2_KEY = 'offline_dice_v2';
     const MAX_HISTORY = 50;
     const MAX_POOL_DICE = 50;
 
@@ -631,7 +858,16 @@
       }
     ];
 
+    const SUITS = [
+      { symbol: '♠', name: 'Spades', red: false },
+      { symbol: '♥', name: 'Hearts', red: true },
+      { symbol: '♦', name: 'Diamonds', red: true },
+      { symbol: '♣', name: 'Clubs', red: false }
+    ];
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
     const state = {
+      mode: 'dice', // 'dice' | 'cards'
       activeColor: 'gray',
       haptics: true,
       pool: [],
@@ -643,7 +879,12 @@
         total: 0
       },
       presets: [],
-      history: []
+      history: [],
+      cards: {
+        includeJokers: false,
+        deck: [],
+        drawn: []
+      }
     };
 
     const els = {
@@ -651,6 +892,10 @@
       statusText: document.getElementById('statusText'),
       hapticsBtn: document.getElementById('hapticsBtn'),
       clearLogBtn: document.getElementById('clearLogBtn'),
+      tabDice: document.getElementById('tabDice'),
+      tabCards: document.getElementById('tabCards'),
+      diceView: document.getElementById('diceView'),
+      cardsView: document.getElementById('cardsView'),
       presetsBar: document.getElementById('presetsBar'),
       stageTitle: document.getElementById('stageTitle'),
       stageSummary: document.getElementById('stageSummary'),
@@ -666,20 +911,57 @@
       saveForm: document.getElementById('saveForm'),
       saveDialogPreview: document.getElementById('saveDialogPreview'),
       presetNameInput: document.getElementById('presetNameInput'),
-      cancelSaveBtn: document.getElementById('cancelSaveBtn')
+      cancelSaveBtn: document.getElementById('cancelSaveBtn'),
+      deckTitle: document.getElementById('deckTitle'),
+      deckCount: document.getElementById('deckCount'),
+      cardStageBody: document.getElementById('cardStageBody'),
+      drawnCount: document.getElementById('drawnCount'),
+      discardGrid: document.getElementById('discardGrid'),
+      jokersToggleBtn: document.getElementById('jokersToggleBtn'),
+      shuffleDeckBtn: document.getElementById('shuffleDeckBtn'),
+      drawOneBtn: document.getElementById('drawOneBtn'),
+      drawThreeBtn: document.getElementById('drawThreeBtn')
     };
 
-    // Unbiased CSPRNG integer in [1, sides] via rejection sampling
-    function rollDie(sides) {
+    // Unbiased CSPRNG integer in [0, max - 1] via rejection sampling
+    function randomInt(max) {
       const maxUint32 = 0x100000000;
-      const limit = maxUint32 - (maxUint32 % sides);
+      const limit = maxUint32 - (maxUint32 % max);
       const buf = new Uint32Array(1);
       let val;
       do {
         crypto.getRandomValues(buf);
         val = buf[0];
       } while (val >= limit);
-      return (val % sides) + 1;
+      return val % max;
+    }
+
+    function rollDie(sides) {
+      return randomInt(sides) + 1;
+    }
+
+    function buildFreshDeck(includeJokers) {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          deck.push({
+            rank,
+            suit: suit.symbol,
+            red: suit.red,
+            joker: false
+          });
+        }
+      }
+      if (includeJokers) {
+        deck.push({ rank: 'JKR', suit: '★', red: true, joker: true, label: 'Red Joker' });
+        deck.push({ rank: 'JKR', suit: '★', red: false, joker: true, label: 'Black Joker' });
+      }
+      // Fisher-Yates shuffle
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
     }
 
     function clonePool(pool) {
@@ -714,33 +996,51 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
           activeColor: state.activeColor,
           haptics: state.haptics,
           presets: state.presets,
-          history: state.history
+          history: state.history,
+          cards: state.cards
         }));
       } catch (_) {}
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_V2_KEY);
         if (!raw) {
           state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
+          state.cards.deck = buildFreshDeck(false);
           return;
         }
         const parsed = JSON.parse(raw);
+        if (parsed.mode === 'dice' || parsed.mode === 'cards') state.mode = parsed.mode;
         if (parsed.activeColor && COLORS[parsed.activeColor]) {
           state.activeColor = parsed.activeColor;
         }
         if (typeof parsed.haptics === 'boolean') state.haptics = parsed.haptics;
-        if (Array.isArray(parsed.presets)) state.presets = parsed.presets;
+        if (Array.isArray(parsed.presets)) {
+          state.presets = parsed.presets;
+        } else {
+          state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
+        }
         if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, MAX_HISTORY);
+
+        if (parsed.cards && Array.isArray(parsed.cards.deck) && Array.isArray(parsed.cards.drawn)) {
+          state.cards.includeJokers = Boolean(parsed.cards.includeJokers);
+          state.cards.deck = parsed.cards.deck;
+          state.cards.drawn = parsed.cards.drawn;
+        } else {
+          state.cards.deck = buildFreshDeck(false);
+        }
       } catch (_) {
         state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
+        state.cards.deck = buildFreshDeck(false);
       }
     }
 
+    // Dice actions
     function syncStageToTray(presetName = null) {
       if (state.pool.length === 0) {
         state.stage = { mode: 'empty', presetName: null, groups: [], total: 0 };
@@ -834,12 +1134,10 @@
     }
 
     function handlePresetTap(preset) {
-      // If already loaded in tray, second tap rolls immediately
       if (state.activePresetId === preset.id && state.pool.length > 0) {
         executeRoll();
         return;
       }
-      // First tap loads setup into tray with dice staged at 1
       state.pool = clonePool(preset.pool);
       state.activePresetId = preset.id;
       syncStageToTray(preset.name);
@@ -905,7 +1203,44 @@
       renderAll();
     }
 
+    // Card actions
+    function drawCards(count) {
+      if (state.cards.deck.length === 0) return;
+      const n = Math.min(count, state.cards.deck.length);
+      for (let i = 0; i < n; i++) {
+        const card = state.cards.deck.pop();
+        state.cards.drawn.unshift(card);
+      }
+      saveState();
+      pulse(16);
+      renderCards(true);
+    }
+
+    function shuffleFullDeck() {
+      state.cards.deck = buildFreshDeck(state.cards.includeJokers);
+      state.cards.drawn = [];
+      saveState();
+      pulse(20);
+      renderCards(false);
+    }
+
+    function toggleJokers() {
+      state.cards.includeJokers = !state.cards.includeJokers;
+      shuffleFullDeck();
+    }
+
     // Rendering
+    function renderMode() {
+      const isDice = state.mode === 'dice';
+      els.tabDice.classList.toggle('active', isDice);
+      els.tabDice.setAttribute('aria-selected', String(isDice));
+      els.tabCards.classList.toggle('active', !isDice);
+      els.tabCards.setAttribute('aria-selected', String(!isDice));
+      els.diceView.classList.toggle('hidden', !isDice);
+      els.cardsView.classList.toggle('hidden', isDice);
+      els.clearLogBtn.classList.toggle('hidden', !isDice);
+    }
+
     function renderSwatches() {
       const frag = document.createDocumentFragment();
       for (const [key, def] of Object.entries(COLORS)) {
@@ -1093,20 +1428,95 @@
       els.historyList.replaceChildren(frag);
     }
 
+    function renderCards(animateDraw = false) {
+      const totalDeckSize = state.cards.includeJokers ? 54 : 52;
+      const remaining = state.cards.deck.length;
+      const drawn = state.cards.drawn;
+
+      els.deckTitle.textContent = state.cards.includeJokers ? '52 + 2 Jokers' : 'Standard 52';
+      els.deckCount.innerHTML = `<strong>${remaining}</strong> / ${totalDeckSize} left`;
+      els.drawnCount.textContent = `${drawn.length} drawn`;
+
+      els.jokersToggleBtn.textContent = state.cards.includeJokers ? 'Jokers: On (54)' : 'Jokers: Off (52)';
+      els.jokersToggleBtn.classList.toggle('on', state.cards.includeJokers);
+      els.drawOneBtn.disabled = remaining === 0;
+      els.drawThreeBtn.disabled = remaining === 0;
+      els.drawOneBtn.textContent = remaining === 0 ? 'Deck Empty' : 'Draw Card';
+
+      // Active card display
+      if (drawn.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'stage-empty';
+        empty.textContent = 'Freshly shuffled. Tap Draw Card below.';
+        els.cardStageBody.replaceChildren(empty);
+      } else {
+        const top = drawn[0];
+        const cardEl = document.createElement('div');
+        cardEl.className = 'playing-card' + (top.red ? ' red' : '') + (animateDraw ? ' pop' : '');
+
+        const topCorner = document.createElement('div');
+        topCorner.className = 'card-corner';
+        topCorner.innerHTML = `<span>${top.rank}</span><span>${top.suit}</span>`;
+
+        const center = document.createElement('div');
+        center.className = 'card-center' + (top.joker ? ' joker-text' : '');
+        center.textContent = top.joker ? (top.red ? 'Red\nJoker' : 'Black\nJoker') : top.suit;
+
+        const botCorner = document.createElement('div');
+        botCorner.className = 'card-corner bottom';
+        botCorner.innerHTML = `<span>${top.rank}</span><span>${top.suit}</span>`;
+
+        cardEl.append(topCorner, center, botCorner);
+        els.cardStageBody.replaceChildren(cardEl);
+      }
+
+      // Discard pile
+      if (drawn.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'Drawn cards appear here until you shuffle.';
+        els.discardGrid.replaceChildren(empty);
+      } else {
+        const frag = document.createDocumentFragment();
+        for (const c of drawn) {
+          const chip = document.createElement('span');
+          chip.className = 'card-chip' + (c.red ? ' red' : '');
+          chip.textContent = c.joker ? (c.red ? '★ Red JKR' : '★ Blk JKR') : `${c.rank}${c.suit}`;
+          frag.appendChild(chip);
+        }
+        els.discardGrid.replaceChildren(frag);
+      }
+    }
+
     function renderControls() {
       els.hapticsBtn.classList.toggle('on', state.haptics);
     }
 
     function renderAll(animateRoll = false) {
+      renderMode();
       renderSwatches();
       renderPresets();
       renderStage(animateRoll);
       renderTray();
       renderHistory();
+      renderCards(false);
       renderControls();
     }
 
     // Listeners
+    els.tabDice.addEventListener('click', () => {
+      state.mode = 'dice';
+      saveState();
+      pulse(8);
+      renderMode();
+    });
+    els.tabCards.addEventListener('click', () => {
+      state.mode = 'cards';
+      saveState();
+      pulse(8);
+      renderMode();
+    });
+
     els.swatchRow.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-color]');
       if (!btn) return;
@@ -1132,6 +1542,11 @@
       saveCurrentAsPreset(els.presetNameInput.value);
       els.saveDialog.close();
     });
+
+    els.jokersToggleBtn.addEventListener('click', toggleJokers);
+    els.shuffleDeckBtn.addEventListener('click', shuffleFullDeck);
+    els.drawOneBtn.addEventListener('click', () => drawCards(1));
+    els.drawThreeBtn.addEventListener('click', () => drawCards(3));
 
     els.hapticsBtn.addEventListener('click', () => {
       state.haptics = !state.haptics;

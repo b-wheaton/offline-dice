@@ -1,6 +1,6 @@
 {
-  "name": "Offline Dice Roller",
-  "short_name": "Dice",
+  "name": "Offline Dice & Cards",
+  "short_name": "Dice & Cards",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
