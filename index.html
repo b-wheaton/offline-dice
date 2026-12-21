@@ -522,34 +522,76 @@
 
     /* Cards view */
     .card-stage {
-      min-height: 210px;
-      max-height: none;
+      min-height: 204px;
+      max-height: 38dvh;
     }
 
     .card-stage-body {
       flex: 1;
+      min-height: 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      padding: 6px 0;
+      align-content: center;
+      gap: 8px;
+      overflow-y: auto;
+      padding: 4px 0;
     }
 
     .playing-card {
-      width: 122px;
-      height: 168px;
+      width: 118px;
+      height: 162px;
       border-radius: 14px;
       background: #12141a;
       border: 2px solid #353b4a;
-      padding: 10px 12px;
+      padding: 10px 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       color: var(--text);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
     }
     .playing-card.red {
       color: var(--card-red);
       border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    /* 2-3 cards in one draw: side-by-side */
+    .playing-card.medium {
+      width: 92px;
+      height: 130px;
+      border-radius: 12px;
+      padding: 8px 9px;
+    }
+    .playing-card.medium .card-corner {
+      font-size: 0.92rem;
+    }
+    .playing-card.medium .card-center {
+      font-size: 2.15rem;
+    }
+    .playing-card.medium .card-center.joker-text {
+      font-size: 0.92rem;
+    }
+
+    /* 4+ cards in one draw: compact grid */
+    .playing-card.compact {
+      width: 68px;
+      height: 96px;
+      border-radius: 10px;
+      padding: 6px 7px;
+      border-width: 1.5px;
+    }
+    .playing-card.compact .card-corner {
+      font-size: 0.78rem;
+    }
+    .playing-card.compact .card-center {
+      font-size: 1.55rem;
+    }
+    .playing-card.compact .card-center.joker-text {
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
     }
 
     .card-corner {
@@ -559,7 +601,7 @@
       width: fit-content;
       line-height: 1;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
     }
     .card-corner.bottom {
       align-self: flex-end;
@@ -568,14 +610,15 @@
 
     .card-center {
       text-align: center;
-      font-size: 2.8rem;
+      font-size: 2.65rem;
       line-height: 1;
     }
     .card-center.joker-text {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
+      white-space: pre-line;
     }
 
     .card-discard {
@@ -597,13 +640,42 @@
       justify-content: space-between;
       font-size: 0.78rem;
       color: var(--muted);
+      flex-shrink: 0;
     }
 
-    .discard-grid {
+    .discard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .discard-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .discard-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .discard-row-idx {
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 24px;
+      padding-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .discard-row-cards {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      align-content: flex-start;
+      flex: 1;
     }
 
     .card-chip {
@@ -629,8 +701,50 @@
 
     .card-actions-row {
       display: grid;
-      grid-template-columns: 1fr 1.6fr;
+      grid-template-columns: 1fr 1.35fr;
       gap: 8px;
+    }
+
+    .draw-stepper {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      height: 54px;
+      overflow: hidden;
+    }
+
+    .draw-stepper button {
+      height: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-size: 1.3rem;
+      touch-action: manipulation;
+    }
+    .draw-stepper button:active {
+      background: var(--surface-active);
+    }
+
+    .draw-stepper-val {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .draw-stepper-val span {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .draw-stepper-val strong {
+      font-size: 1.05rem;
+      font-weight: 700;
     }
 
     .action-btn {
@@ -783,7 +897,7 @@
     <section class="stage card-stage" aria-live="polite">
       <div class="stage-header">
         <div class="stage-title">
-          <span id="deckTitle">Standard Deck</span>
+          <span id="deckTitle">Standard 52</span>
         </div>
         <div id="deckCount" class="stage-summary"><strong>52</strong> / 52 left</div>
       </div>
@@ -792,10 +906,10 @@
 
     <section class="card-discard" aria-label="Drawn cards">
       <div class="discard-header">
-        <span>Drawn Pile (newest first)</span>
+        <span>Drawn Pile (newest draw first)</span>
         <span id="drawnCount">0 drawn</span>
       </div>
-      <div id="discardGrid" class="discard-grid"></div>
+      <div id="discardList" class="discard-list"></div>
     </section>
 
     <section class="controls">
@@ -804,8 +918,15 @@
         <button id="shuffleDeckBtn" class="action-btn" type="button">Shuffle Full Deck</button>
       </div>
       <div class="card-actions-row">
-        <button id="drawThreeBtn" class="action-btn" type="button">Draw 3</button>
-        <button id="drawOneBtn" class="action-btn primary" type="button">Draw Card</button>
+        <div class="draw-stepper" aria-label="Cards to draw">
+          <button id="drawDecBtn" type="button" aria-label="Decrease draw count">−</button>
+          <button id="drawResetBtn" class="draw-stepper-val" type="button" title="Tap to reset to 1">
+            <span>Count</span>
+            <strong id="drawCountNum">1</strong>
+          </button>
+          <button id="drawIncBtn" type="button" aria-label="Increase draw count">+</button>
+        </div>
+        <button id="drawBtn" class="action-btn primary" type="button">Draw 1</button>
       </div>
     </section>
   </main>
@@ -831,8 +952,8 @@
   </dialog>
 
   <script>
-    const STORAGE_KEY = 'offline_dice_v3';
-    const LEGACY_V2_KEY = 'offline_dice_v2';
+    const STORAGE_KEY = 'offline_dice_v4';
+    const LEGACY_KEYS = ['offline_dice_v3', 'offline_dice_v2'];
     const MAX_HISTORY = 50;
     const MAX_POOL_DICE = 50;
 
@@ -867,7 +988,7 @@
     const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
     const state = {
-      mode: 'dice', // 'dice' | 'cards'
+      mode: 'dice',
       activeColor: 'gray',
       haptics: true,
       pool: [],
@@ -882,8 +1003,9 @@
       history: [],
       cards: {
         includeJokers: false,
+        drawCount: 1,
         deck: [],
-        drawn: []
+        draws: [] // Array of draw batches, newest first: [[card, ...], ...]
       }
     };
 
@@ -916,11 +1038,14 @@
       deckCount: document.getElementById('deckCount'),
       cardStageBody: document.getElementById('cardStageBody'),
       drawnCount: document.getElementById('drawnCount'),
-      discardGrid: document.getElementById('discardGrid'),
+      discardList: document.getElementById('discardList'),
       jokersToggleBtn: document.getElementById('jokersToggleBtn'),
       shuffleDeckBtn: document.getElementById('shuffleDeckBtn'),
-      drawOneBtn: document.getElementById('drawOneBtn'),
-      drawThreeBtn: document.getElementById('drawThreeBtn')
+      drawDecBtn: document.getElementById('drawDecBtn'),
+      drawResetBtn: document.getElementById('drawResetBtn'),
+      drawIncBtn: document.getElementById('drawIncBtn'),
+      drawCountNum: document.getElementById('drawCountNum'),
+      drawBtn: document.getElementById('drawBtn')
     };
 
     // Unbiased CSPRNG integer in [0, max - 1] via rejection sampling
@@ -953,10 +1078,9 @@
         }
       }
       if (includeJokers) {
-        deck.push({ rank: 'JKR', suit: '★', red: true, joker: true, label: 'Red Joker' });
-        deck.push({ rank: 'JKR', suit: '★', red: false, joker: true, label: 'Black Joker' });
+        deck.push({ rank: 'JKR', suit: '★', red: true, joker: true });
+        deck.push({ rank: 'JKR', suit: '★', red: false, joker: true });
       }
-      // Fisher-Yates shuffle
       for (let i = deck.length - 1; i > 0; i--) {
         const j = randomInt(i + 1);
         [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -987,6 +1111,10 @@
       return pool.map((g) => `${g.count}d${g.sides}`).join(' + ');
     }
 
+    function totalDrawnCards() {
+      return state.cards.draws.reduce((sum, batch) => sum + batch.length, 0);
+    }
+
     function pulse(ms = 14) {
       if (state.haptics && typeof navigator.vibrate === 'function') {
         navigator.vibrate(ms);
@@ -1008,7 +1136,13 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_V2_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const key of LEGACY_KEYS) {
+            raw = localStorage.getItem(key);
+            if (raw) break;
+          }
+        }
         if (!raw) {
           state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
           state.cards.deck = buildFreshDeck(false);
@@ -1027,10 +1161,23 @@
         }
         if (Array.isArray(parsed.history)) state.history = parsed.history.slice(0, MAX_HISTORY);
 
-        if (parsed.cards && Array.isArray(parsed.cards.deck) && Array.isArray(parsed.cards.drawn)) {
+        if (parsed.cards && Array.isArray(parsed.cards.deck)) {
           state.cards.includeJokers = Boolean(parsed.cards.includeJokers);
+          const maxDeck = state.cards.includeJokers ? 54 : 52;
+          const savedCount = Number(parsed.cards.drawCount);
+          state.cards.drawCount = Number.isInteger(savedCount) && savedCount >= 1
+            ? Math.min(savedCount, maxDeck)
+            : 1;
           state.cards.deck = parsed.cards.deck;
-          state.cards.drawn = parsed.cards.drawn;
+
+          if (Array.isArray(parsed.cards.draws)) {
+            state.cards.draws = parsed.cards.draws;
+          } else if (Array.isArray(parsed.cards.drawn) && parsed.cards.drawn.length > 0) {
+            // Migrate v3 flat drawn array into a single draw batch
+            state.cards.draws = [parsed.cards.drawn];
+          } else {
+            state.cards.draws = [];
+          }
         } else {
           state.cards.deck = buildFreshDeck(false);
         }
@@ -1204,21 +1351,32 @@
     }
 
     // Card actions
-    function drawCards(count) {
+    function setDrawCount(next) {
+      const maxDeck = state.cards.includeJokers ? 54 : 52;
+      state.cards.drawCount = Math.max(1, Math.min(maxDeck, next));
+      saveState();
+      pulse(8);
+      renderCards(false);
+    }
+
+    function drawCards() {
       if (state.cards.deck.length === 0) return;
-      const n = Math.min(count, state.cards.deck.length);
+      const n = Math.min(state.cards.drawCount, state.cards.deck.length);
+      const batch = [];
       for (let i = 0; i < n; i++) {
-        const card = state.cards.deck.pop();
-        state.cards.drawn.unshift(card);
+        batch.push(state.cards.deck.pop());
       }
+      state.cards.draws.unshift(batch);
       saveState();
       pulse(16);
       renderCards(true);
     }
 
     function shuffleFullDeck() {
+      const maxDeck = state.cards.includeJokers ? 54 : 52;
+      if (state.cards.drawCount > maxDeck) state.cards.drawCount = maxDeck;
       state.cards.deck = buildFreshDeck(state.cards.includeJokers);
-      state.cards.drawn = [];
+      state.cards.draws = [];
       saveState();
       pulse(20);
       renderCards(false);
@@ -1428,63 +1586,97 @@
       els.historyList.replaceChildren(frag);
     }
 
+    function createPlayingCardEl(card, sizeClass, animateDraw) {
+      const cardEl = document.createElement('div');
+      cardEl.className =
+        'playing-card' +
+        (sizeClass ? ` ${sizeClass}` : '') +
+        (card.red ? ' red' : '') +
+        (animateDraw ? ' pop' : '');
+
+      const topCorner = document.createElement('div');
+      topCorner.className = 'card-corner';
+      topCorner.innerHTML = `<span>${card.rank}</span><span>${card.suit}</span>`;
+
+      const center = document.createElement('div');
+      center.className = 'card-center' + (card.joker ? ' joker-text' : '');
+      center.textContent = card.joker ? (card.red ? 'Red\nJoker' : 'Black\nJoker') : card.suit;
+
+      const botCorner = document.createElement('div');
+      botCorner.className = 'card-corner bottom';
+      botCorner.innerHTML = `<span>${card.rank}</span><span>${card.suit}</span>`;
+
+      cardEl.append(topCorner, center, botCorner);
+      return cardEl;
+    }
+
     function renderCards(animateDraw = false) {
       const totalDeckSize = state.cards.includeJokers ? 54 : 52;
       const remaining = state.cards.deck.length;
-      const drawn = state.cards.drawn;
+      const draws = state.cards.draws;
+      const totalDrawn = totalDrawnCards();
+      const willDraw = Math.min(state.cards.drawCount, remaining);
 
       els.deckTitle.textContent = state.cards.includeJokers ? '52 + 2 Jokers' : 'Standard 52';
       els.deckCount.innerHTML = `<strong>${remaining}</strong> / ${totalDeckSize} left`;
-      els.drawnCount.textContent = `${drawn.length} drawn`;
+      els.drawnCount.textContent = `${totalDrawn} drawn`;
 
       els.jokersToggleBtn.textContent = state.cards.includeJokers ? 'Jokers: On (54)' : 'Jokers: Off (52)';
       els.jokersToggleBtn.classList.toggle('on', state.cards.includeJokers);
-      els.drawOneBtn.disabled = remaining === 0;
-      els.drawThreeBtn.disabled = remaining === 0;
-      els.drawOneBtn.textContent = remaining === 0 ? 'Deck Empty' : 'Draw Card';
+      els.drawCountNum.textContent = String(state.cards.drawCount);
 
-      // Active card display
-      if (drawn.length === 0) {
+      els.drawBtn.disabled = remaining === 0;
+      els.drawBtn.textContent = remaining === 0 ? 'Deck Empty' : `Draw ${willDraw}`;
+
+      // Latest draw display up top (shows all cards from the most recent draw)
+      if (draws.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'stage-empty';
-        empty.textContent = 'Freshly shuffled. Tap Draw Card below.';
+        empty.textContent = 'Freshly shuffled. Tap Draw below.';
         els.cardStageBody.replaceChildren(empty);
       } else {
-        const top = drawn[0];
-        const cardEl = document.createElement('div');
-        cardEl.className = 'playing-card' + (top.red ? ' red' : '') + (animateDraw ? ' pop' : '');
+        const latestBatch = draws[0];
+        const sizeClass =
+          latestBatch.length === 1 ? '' :
+          latestBatch.length <= 3 ? 'medium' : 'compact';
 
-        const topCorner = document.createElement('div');
-        topCorner.className = 'card-corner';
-        topCorner.innerHTML = `<span>${top.rank}</span><span>${top.suit}</span>`;
-
-        const center = document.createElement('div');
-        center.className = 'card-center' + (top.joker ? ' joker-text' : '');
-        center.textContent = top.joker ? (top.red ? 'Red\nJoker' : 'Black\nJoker') : top.suit;
-
-        const botCorner = document.createElement('div');
-        botCorner.className = 'card-corner bottom';
-        botCorner.innerHTML = `<span>${top.rank}</span><span>${top.suit}</span>`;
-
-        cardEl.append(topCorner, center, botCorner);
-        els.cardStageBody.replaceChildren(cardEl);
+        const frag = document.createDocumentFragment();
+        for (const card of latestBatch) {
+          frag.appendChild(createPlayingCardEl(card, sizeClass, animateDraw));
+        }
+        els.cardStageBody.replaceChildren(frag);
       }
 
-      // Discard pile
-      if (drawn.length === 0) {
+      // Discard pile with line break per draw (newest draw first)
+      if (draws.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'history-empty';
         empty.textContent = 'Drawn cards appear here until you shuffle.';
-        els.discardGrid.replaceChildren(empty);
+        els.discardList.replaceChildren(empty);
       } else {
         const frag = document.createDocumentFragment();
-        for (const c of drawn) {
-          const chip = document.createElement('span');
-          chip.className = 'card-chip' + (c.red ? ' red' : '');
-          chip.textContent = c.joker ? (c.red ? '★ Red JKR' : '★ Blk JKR') : `${c.rank}${c.suit}`;
-          frag.appendChild(chip);
-        }
-        els.discardGrid.replaceChildren(frag);
+        draws.forEach((batch, idx) => {
+          const row = document.createElement('div');
+          row.className = 'discard-row';
+
+          const num = document.createElement('span');
+          num.className = 'discard-row-idx';
+          num.textContent = `#${draws.length - idx}`;
+
+          const cardsWrap = document.createElement('div');
+          cardsWrap.className = 'discard-row-cards';
+
+          for (const c of batch) {
+            const chip = document.createElement('span');
+            chip.className = 'card-chip' + (c.red ? ' red' : '');
+            chip.textContent = c.joker ? (c.red ? '★ Red JKR' : '★ Blk JKR') : `${c.rank}${c.suit}`;
+            cardsWrap.appendChild(chip);
+          }
+
+          row.append(num, cardsWrap);
+          frag.appendChild(row);
+        });
+        els.discardList.replaceChildren(frag);
       }
     }
 
@@ -1545,8 +1737,10 @@
 
     els.jokersToggleBtn.addEventListener('click', toggleJokers);
     els.shuffleDeckBtn.addEventListener('click', shuffleFullDeck);
-    els.drawOneBtn.addEventListener('click', () => drawCards(1));
-    els.drawThreeBtn.addEventListener('click', () => drawCards(3));
+    els.drawDecBtn.addEventListener('click', () => setDrawCount(state.cards.drawCount - 1));
+    els.drawIncBtn.addEventListener('click', () => setDrawCount(state.cards.drawCount + 1));
+    els.drawResetBtn.addEventListener('click', () => setDrawCount(1));
+    els.drawBtn.addEventListener('click', drawCards);
 
     els.hapticsBtn.addEventListener('click', () => {
       state.haptics = !state.haptics;
