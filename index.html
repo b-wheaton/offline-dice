@@ -78,12 +78,14 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 10px;
+      min-height: 38px;
+      padding: 5px 13px;
       font-size: 0.76rem;
       touch-action: manipulation;
     }
     .chip-btn.on { color: var(--text); border-color: var(--accent); }
     .chip-btn:active { background: var(--surface-active); }
+    .chip-btn.update { background: var(--accent); border-color: var(--accent); color: #0b101a; font-weight: 700; }
 
     /* Mode Switcher */
     .mode-tabs {
@@ -102,6 +104,7 @@
       border: 0;
       border-radius: 8px;
       color: var(--muted);
+      min-height: 42px;
       padding: 7px 10px;
       font-size: 0.84rem;
       font-weight: 600;
@@ -131,7 +134,7 @@
       scrollbar-width: none;
       padding: 2px 0;
       flex-shrink: 0;
-      min-height: 36px;
+      min-height: 48px;
     }
     .presets-bar::-webkit-scrollbar { display: none; }
 
@@ -141,41 +144,23 @@
     }
 
     .preset-pill {
-      display: inline-flex;
-      align-items: center;
+      min-height: 44px;
+      padding: 6px 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 999px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 500;
       flex-shrink: 0;
-      overflow: hidden;
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
     }
     .preset-pill.active {
       border-color: var(--accent);
       background: #1b2434;
     }
-
-    .preset-load {
-      background: transparent;
-      border: 0;
-      color: var(--text);
-      padding: 6px 10px 6px 12px;
-      font-size: 0.82rem;
-      font-weight: 500;
-      touch-action: manipulation;
-    }
-    .preset-load:active { background: var(--surface-active); }
-
-    .preset-del {
-      background: transparent;
-      border: 0;
-      border-left: 1px solid var(--border);
-      color: var(--muted);
-      padding: 6px 9px;
-      font-size: 0.82rem;
-      line-height: 1;
-      touch-action: manipulation;
-    }
-    .preset-del:active { background: var(--surface-active); color: var(--text); }
+    .preset-pill:active { background: var(--surface-active); }
 
     /* Result / Staged display */
     .stage {
@@ -198,6 +183,7 @@
       gap: 8px;
       font-size: 0.82rem;
       color: var(--muted);
+      min-height: 30px;
     }
 
     .stage-title {
@@ -242,7 +228,7 @@
       font-weight: 600;
     }
 
-    .stage-side .chip-btn { padding: 8px 14px; margin: -4px 0; color: var(--text); }
+    .stage-header .chip-btn { min-height: 44px; padding: 8px 16px; margin: -7px -6px -7px 0; color: var(--text); }
     .stage-summary strong {
       color: var(--text);
       font-size: 0.95rem;
@@ -307,6 +293,35 @@
       outline-offset: 1px;
       transform: translateY(-3px);
     }
+
+    .stage-dice.few .die-tile {
+      min-width: min(74px, 18vw);
+      padding: 8px 8px 10px;
+      border-radius: 13px;
+    }
+    .stage-dice.few .die-label { font-size: 0.76rem; }
+    .stage-dice.few .die-val { font-size: 2.1rem; }
+    .stage-dice.few .color-total { font-size: 1.25rem; }
+
+    .stage-dice.solo .die-tile {
+      min-width: 104px;
+      padding: 12px 12px 14px;
+      border-radius: 16px;
+    }
+    .stage-dice.solo .die-label { font-size: 0.86rem; margin-bottom: 5px; }
+    .stage-dice.solo .die-val { font-size: 3.1rem; }
+
+    .stage-dice.many { gap: 6px; }
+    .stage-dice.many .die-tile { min-width: 42px; padding: 4px 6px 5px; }
+    .stage-dice.many .die-val { font-size: 1.15rem; }
+
+    .die-tile.staged .die-val {
+      font-size: 1.05rem;
+      line-height: 1.38;
+      font-weight: 600;
+    }
+    .stage-dice.few .die-tile.staged .die-val { font-size: 1.4rem; line-height: 1.5; }
+    .stage-dice.solo .die-tile.staged .die-val { font-size: 1.9rem; line-height: 1.63; }
 
     .die-tile.staged {
       border-style: dashed;
@@ -436,8 +451,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 6px 8px;
-      min-height: 44px;
+      padding: 4px 6px;
+      min-height: 54px;
     }
 
     .tray-chips {
@@ -461,12 +476,15 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 9px;
+      min-width: 48px;
+      min-height: 44px;
+      justify-content: center;
+      padding: 5px 10px;
       border-radius: 8px;
       border: 1px solid var(--die-border);
       background: var(--die-bg);
       color: var(--die-text);
-      font-size: 0.8rem;
+      font-size: 0.88rem;
       font-weight: 600;
       flex-shrink: 0;
       touch-action: manipulation;
@@ -478,8 +496,10 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 0.76rem;
+      min-width: 48px;
+      min-height: 44px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
       font-weight: 600;
       flex-shrink: 0;
       touch-action: manipulation;
@@ -497,7 +517,7 @@
     }
 
     .swatch {
-      height: 32px;
+      height: 38px;
       border-radius: 999px;
       border: 2px solid transparent;
       background: var(--swatch);
@@ -881,6 +901,28 @@
       flex-shrink: 0;
     }
 
+    /* Short screens: give some height back so the log stays visible */
+    @media (max-height: 660px) {
+      body { gap: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+      header { padding-top: 4px; }
+      .view, .controls { gap: 6px; }
+      .chip-btn { min-height: 32px; }
+      .mode-tab, .preset-pill, .tray-chip, .tray-action { min-height: 36px; }
+      .mode-tabs { padding: 2px; }
+      .presets-bar { min-height: 38px; padding: 0; }
+      .tray-bar { min-height: 42px; padding: 2px 6px; }
+      .swatch { height: 28px; }
+      .dice-grid { gap: 6px; }
+      .die-btn { height: 46px; }
+      #diceView .stage { min-height: 100px; padding: 8px 12px; gap: 6px; }
+      .stage-dice.solo .die-tile { min-width: 74px; padding: 6px 8px 8px; }
+      .stage-dice.solo .die-val { font-size: 2.1rem; }
+      .stage-dice.few .die-tile { min-width: 50px; padding: 5px 6px 6px; }
+      .stage-dice.few .die-val { font-size: 1.6rem; }
+      .stage-dice.few .color-total { font-size: 1.05rem; }
+      .stage-dice.solo .die-tile.staged .die-val, .stage-dice.few .die-tile.staged .die-val { font-size: 1.2rem; }
+    }
+
     /* Native modal for saving presets */
     dialog {
       width: min(360px, calc(100vw - 32px));
@@ -906,6 +948,8 @@
       color: var(--muted);
     }
 
+    .dialog-note { margin: 10px 0 0; }
+
     .dialog-input {
       width: 100%;
       background: var(--bg);
@@ -930,7 +974,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 14px;
+      min-height: 44px;
+      padding: 8px 16px;
       font-size: 0.86rem;
       font-weight: 600;
     }
@@ -947,6 +992,7 @@
       <span id="statusDot" class="dot"></span>
       <span id="statusText">Caching…</span>
     </div>
+    <button id="updateBtn" class="chip-btn update hidden" type="button">Update ready</button>
     <div class="header-actions">
       <button id="hapticsBtn" class="chip-btn on" type="button">Haptics</button>
       <button id="clearLogBtn" class="chip-btn" type="button">Clear Log</button>
@@ -1086,6 +1132,7 @@
         autocomplete="off"
         required
       >
+      <p class="dialog-sub dialog-note">To delete a setup later, press and hold its name.</p>
       <div class="dialog-actions">
         <button id="cancelSaveBtn" class="dialog-btn" type="button">Cancel</button>
         <button class="dialog-btn primary" type="submit">Save</button>
@@ -1165,6 +1212,7 @@
     const els = {
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
+      updateBtn: document.getElementById('updateBtn'),
       hapticsBtn: document.getElementById('hapticsBtn'),
       clearLogBtn: document.getElementById('clearLogBtn'),
       tabDice: document.getElementById('tabDice'),
@@ -1566,6 +1614,7 @@
 
     function handlePresetTap(preset) {
       if (state.activePresetId === preset.id && state.pool.length > 0) {
+        picked.clear();
         executeRoll();
         return;
       }
@@ -1762,6 +1811,41 @@
       els.diceGrid.style.setProperty('--active-swatch', getColorDef(state.activeColor).swatch);
     }
 
+    // A tap runs onTap. Pressing and holding, right-clicking or the Delete key runs onHold.
+    function onTapOrHold(el, onTap, onHold) {
+      let timer = null;
+      let held = false;
+      let start = null;
+      const stop = () => { clearTimeout(timer); timer = null; };
+      const hold = () => {
+        stop();
+        if (held) return;
+        held = true;
+        pulse(25);
+        onHold();
+      };
+
+      el.addEventListener('pointerdown', (e) => {
+        held = false;
+        start = { x: e.clientX, y: e.clientY };
+        stop();
+        if (e.button === 0) timer = setTimeout(hold, 550);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (timer && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop();
+      });
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, stop);
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        hold();
+      });
+      el.addEventListener('keydown', (e) => {
+        held = false;
+        if (e.key === 'Delete') onHold();
+      });
+      el.addEventListener('click', () => { if (!held) onTap(); });
+    }
+
     function renderPresets() {
       if (state.presets.length === 0) {
         const empty = document.createElement('div');
@@ -1773,29 +1857,22 @@
 
       const frag = document.createDocumentFragment();
       for (const preset of state.presets) {
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
+        pill.type = 'button';
         pill.className = 'preset-pill' + (state.activePresetId === preset.id ? ' active' : '');
-
-        const loadBtn = document.createElement('button');
-        loadBtn.type = 'button';
-        loadBtn.className = 'preset-load';
-        loadBtn.textContent = preset.name;
-        loadBtn.addEventListener('click', () => handlePresetTap(preset));
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'preset-del';
-        delBtn.setAttribute('aria-label', `Delete ${preset.name}`);
-        delBtn.textContent = '×';
-        delBtn.addEventListener('click', () => deletePreset(preset));
-
-        pill.append(loadBtn, delBtn);
+        pill.title = 'Press and hold to delete';
+        pill.textContent = preset.name;
+        onTapOrHold(pill, () => handlePresetTap(preset), () => deletePreset(preset));
         frag.appendChild(pill);
       }
       els.presetsBar.replaceChildren(frag);
     }
 
     function renderStage(animateRoll = false) {
+      const diceCount = state.stage.groups.reduce((sum, g) => sum + g.rolls.length, 0);
+      els.stageDice.classList.toggle('solo', diceCount === 1);
+      els.stageDice.classList.toggle('few', diceCount >= 2 && diceCount <= 4);
+      els.stageDice.classList.toggle('many', diceCount > 12);
       els.stageTitle.replaceChildren();
       els.stageSummary.replaceChildren();
       els.stageSummary.classList.remove('minor');
@@ -1856,11 +1933,11 @@
 
           const label = document.createElement('span');
           label.className = 'die-label';
-          label.textContent = `d${die.sides}`;
+          label.textContent = rolled ? `d${die.sides}` : '\u00a0';
 
           const valEl = document.createElement('span');
           valEl.className = 'die-val';
-          valEl.textContent = String(die.val);
+          valEl.textContent = rolled ? String(die.val) : `d${die.sides}`;
 
           tile.append(label, valEl);
           groupEl.appendChild(tile);
@@ -2260,6 +2337,20 @@
     window.addEventListener('offline', () => updateStatus(true));
 
     if ('serviceWorker' in navigator) {
+      // A new version takes over in the background; this page shows the old one until it reloads.
+      const wasInstalled = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!wasInstalled) return;
+        els.statusDot.parentElement.classList.add('hidden');
+        els.updateBtn.classList.remove('hidden');
+      });
+      els.updateBtn.addEventListener('click', () => location.reload());
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState !== 'visible') return;
+        const registration = await navigator.serviceWorker.getRegistration();
+        registration?.update().catch(() => {});
+      });
+
       window.addEventListener('load', async () => {
         try {
           await navigator.serviceWorker.register('./sw.js');
