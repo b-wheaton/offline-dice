@@ -225,10 +225,24 @@
       flex-shrink: 0;
     }
 
+    .stage-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
     .stage-summary {
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
+    .stage-summary.minor strong {
+      color: var(--muted);
+      font-size: inherit;
+      font-weight: 600;
+    }
+
+    .stage-side .chip-btn { padding: 8px 14px; margin: -4px 0; color: var(--text); }
     .stage-summary strong {
       color: var(--text);
       font-size: 0.95rem;
@@ -255,11 +269,19 @@
     .result-group {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
       gap: 6px;
       padding: 4px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.025);
+    }
+
+    .color-total {
+      padding: 0 6px 0 2px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
 
     .die-tile {
@@ -274,6 +296,16 @@
       align-items: center;
       line-height: 1;
       font-variant-numeric: tabular-nums;
+    }
+
+    button.die-tile {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+    .die-tile.picked {
+      outline: 3px solid var(--accent);
+      outline-offset: 1px;
+      transform: translateY(-3px);
     }
 
     .die-tile.staged {
@@ -370,6 +402,15 @@
       color: var(--die-text);
     }
 
+    .mini-die.rerolled { box-shadow: 0 0 0 1.5px var(--accent); }
+    .mini-total {
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px 2px 0;
+    }
+
+    .history-total.minor { font-size: 0.82rem; font-weight: 600; }
     .history-total {
       font-size: 1.05rem;
       font-weight: 700;
@@ -863,7 +904,10 @@
     <section class="stage" aria-live="polite">
       <div class="stage-header">
         <div id="stageTitle" class="stage-title">Ready</div>
-        <div id="stageSummary" class="stage-summary"></div>
+        <div class="stage-side">
+          <div id="stageSummary" class="stage-summary"></div>
+          <button id="copyRollBtn" class="chip-btn hidden" type="button">Copy</button>
+        </div>
       </div>
       <div id="stageDice" class="stage-dice"></div>
     </section>
@@ -899,7 +943,10 @@
         <div class="stage-title">
           <span id="deckTitle">Standard 52</span>
         </div>
-        <div id="deckCount" class="stage-summary"><strong>52</strong> / 52 left</div>
+        <div class="stage-side">
+          <div id="deckCount" class="stage-summary"><strong>52</strong> / 52 left</div>
+          <button id="copyDrawBtn" class="chip-btn hidden" type="button">Copy</button>
+        </div>
       </div>
       <div id="cardStageBody" class="card-stage-body"></div>
     </section>
@@ -1009,6 +1056,9 @@
       }
     };
 
+    // Dice on the stage picked up for a reroll, as "group-die" positions
+    const picked = new Set();
+
     const els = {
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
@@ -1021,6 +1071,8 @@
       presetsBar: document.getElementById('presetsBar'),
       stageTitle: document.getElementById('stageTitle'),
       stageSummary: document.getElementById('stageSummary'),
+      copyRollBtn: document.getElementById('copyRollBtn'),
+      copyDrawBtn: document.getElementById('copyDrawBtn'),
       stageDice: document.getElementById('stageDice'),
       historyList: document.getElementById('historyList'),
       trayChips: document.getElementById('trayChips'),
@@ -1111,6 +1163,56 @@
       return pool.map((g) => `${g.count}d${g.sides}`).join(' + ');
     }
 
+    function sumGroups(groups) {
+      return groups.reduce((sum, g) => sum + g.rolls.reduce((a, b) => a + b, 0), 0);
+    }
+
+    // Dice gathered by color, in the order the colors were added
+    function groupByColor(groups) {
+      const colors = new Map();
+      groups.forEach((group, gi) => {
+        if (!colors.has(group.color)) colors.set(group.color, { color: group.color, total: 0, dice: [] });
+        const entry = colors.get(group.color);
+        group.rolls.forEach((val, di) => {
+          entry.total += val;
+          entry.dice.push({
+            sides: group.sides,
+            val,
+            key: `${gi}-${di}`,
+            rerolled: Boolean(group.rerolled && group.rerolled.includes(di))
+          });
+        });
+      });
+      return [...colors.values()];
+    }
+
+    function describeRoll(groups) {
+      return groups
+        .map((g) => `${getColorDef(g.color).label} d${g.sides}: ${g.rolls.join(', ')}`)
+        .join(' | ');
+    }
+
+    function describeCard(card) {
+      return card.joker ? `${card.red ? 'Red' : 'Black'} Joker` : `${card.rank}${card.suit}`;
+    }
+
+    async function copyText(text, btn) {
+      let ok = true;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const box = document.createElement('textarea');
+        box.value = text;
+        document.body.appendChild(box);
+        box.select();
+        ok = document.execCommand('copy');
+        box.remove();
+      }
+      pulse(10);
+      btn.textContent = ok ? 'Copied' : 'Failed';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    }
+
     function totalDrawnCards() {
       return state.cards.draws.reduce((sum, batch) => sum + batch.length, 0);
     }
@@ -1129,9 +1231,33 @@
           haptics: state.haptics,
           presets: state.presets,
           history: state.history,
-          cards: state.cards
+          cards: state.cards,
+          pool: state.pool,
+          activePresetId: state.activePresetId,
+          stage: state.stage
         }));
       } catch (_) {}
+    }
+
+    function isSavedGroup(g) {
+      return Boolean(g) && Number.isInteger(g.sides) && g.sides > 0 && Boolean(COLORS[g.color]);
+    }
+
+    function restoreTray(saved) {
+      const { pool, stage } = saved;
+      if (!Array.isArray(pool) || pool.length === 0) return;
+      if (!pool.every((g) => isSavedGroup(g) && Number.isInteger(g.count) && g.count > 0)) return;
+      if (totalPoolDice(pool) > MAX_POOL_DICE) return;
+      const preset = state.presets.find((p) => p.id === saved.activePresetId);
+      state.pool = clonePool(pool);
+      state.activePresetId = preset ? preset.id : null;
+      syncStageToTray(preset ? preset.name : null);
+
+      const rolled = stage && stage.mode === 'rolled' && Array.isArray(stage.groups) &&
+        stage.groups.length === pool.length &&
+        stage.groups.every((g, i) => isSavedGroup(g) && g.sides === pool[i].sides &&
+          Array.isArray(g.rolls) && g.rolls.length === pool[i].count && g.rolls.every(Number.isInteger));
+      if (rolled) state.stage = { ...stage, total: sumGroups(stage.groups) };
     }
 
     function loadState() {
@@ -1181,6 +1307,7 @@
         } else {
           state.cards.deck = buildFreshDeck(false);
         }
+        restoreTray(parsed);
       } catch (_) {
         state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
         state.cards.deck = buildFreshDeck(false);
@@ -1189,6 +1316,7 @@
 
     // Dice actions
     function syncStageToTray(presetName = null) {
+      picked.clear();
       if (state.pool.length === 0) {
         state.stage = { mode: 'empty', presetName: null, groups: [], total: 0 };
         return;
@@ -1220,6 +1348,7 @@
       }
       state.activePresetId = null;
       syncStageToTray(null);
+      saveState();
       pulse(8);
       renderAll();
     }
@@ -1231,6 +1360,7 @@
       if (group.count <= 0) state.pool.splice(index, 1);
       state.activePresetId = null;
       syncStageToTray(null);
+      saveState();
       pulse(8);
       renderAll();
     }
@@ -1239,12 +1369,17 @@
       state.pool = [];
       state.activePresetId = null;
       syncStageToTray(null);
+      saveState();
       pulse(8);
       renderAll();
     }
 
     function executeRoll() {
       if (state.pool.length === 0) return;
+      if (picked.size > 0) {
+        rerollPicked();
+        return;
+      }
 
       const activePreset = state.presets.find((p) => p.id === state.activePresetId);
       const presetName = activePreset ? activePreset.name : null;
@@ -1255,10 +1390,25 @@
         rolls: Array.from({ length: g.count }, () => rollDie(g.sides))
       }));
 
-      const total = groups.reduce(
-        (sum, g) => sum + g.rolls.reduce((a, b) => a + b, 0),
-        0
-      );
+      showRoll(presetName, groups);
+    }
+
+    function rerollPicked() {
+      const groups = state.stage.groups.map((g, gi) => {
+        const rerolled = g.rolls.map((_, di) => di).filter((di) => picked.has(`${gi}-${di}`));
+        return {
+          sides: g.sides,
+          color: g.color,
+          rolls: g.rolls.map((val, di) => (rerolled.includes(di) ? rollDie(g.sides) : val)),
+          rerolled
+        };
+      });
+      showRoll(state.stage.presetName, groups);
+    }
+
+    function showRoll(presetName, groups) {
+      const total = sumGroups(groups);
+      picked.clear();
 
       state.stage = {
         mode: 'rolled',
@@ -1280,6 +1430,14 @@
       renderAll(true);
     }
 
+    function togglePicked(key) {
+      if (!picked.delete(key)) picked.add(key);
+      pulse(8);
+      renderStage();
+      renderTray();
+      els.stageDice.querySelector(`[data-die="${key}"]`)?.focus({ preventScroll: true });
+    }
+
     function handlePresetTap(preset) {
       if (state.activePresetId === preset.id && state.pool.length > 0) {
         executeRoll();
@@ -1288,6 +1446,7 @@
       state.pool = clonePool(preset.pool);
       state.activePresetId = preset.id;
       syncStageToTray(preset.name);
+      saveState();
       pulse(10);
       renderAll();
     }
@@ -1300,6 +1459,7 @@
         : null;
       state.activePresetId = matchingPreset ? matchingPreset.id : null;
       syncStageToTray(matchingPreset ? matchingPreset.name : entry.presetName);
+      saveState();
       pulse(10);
       renderAll();
     }
@@ -1372,6 +1532,13 @@
       renderCards(true);
     }
 
+    function okToGatherCards(action) {
+      const drawn = totalDrawnCards();
+      return drawn === 0 || confirm(
+        `${action} This puts ${drawn === 1 ? 'the 1 drawn card' : `all ${drawn} drawn cards`} back in the deck and can't be undone.`
+      );
+    }
+
     function shuffleFullDeck() {
       const maxDeck = state.cards.includeJokers ? 54 : 52;
       if (state.cards.drawCount > maxDeck) state.cards.drawCount = maxDeck;
@@ -1383,6 +1550,7 @@
     }
 
     function toggleJokers() {
+      if (!okToGatherCards(state.cards.includeJokers ? 'Remove the jokers and reshuffle?' : 'Add the jokers and reshuffle?')) return;
       state.cards.includeJokers = !state.cards.includeJokers;
       shuffleFullDeck();
     }
@@ -1452,6 +1620,8 @@
     function renderStage(animateRoll = false) {
       els.stageTitle.replaceChildren();
       els.stageSummary.replaceChildren();
+      els.stageSummary.classList.remove('minor');
+      els.copyRollBtn.classList.toggle('hidden', state.stage.mode !== 'rolled');
 
       if (state.stage.mode === 'empty') {
         els.stageTitle.textContent = 'Dice Tray';
@@ -1475,34 +1645,54 @@
         els.stageTitle.appendChild(badge);
         els.stageSummary.textContent = state.activePresetId ? 'Tap again or Roll' : 'Tap Roll';
       } else {
+        els.stageSummary.classList.toggle('minor', groupByColor(state.stage.groups).length > 1);
         els.stageSummary.append('Total ');
         const strong = document.createElement('strong');
         strong.textContent = String(state.stage.total);
         els.stageSummary.appendChild(strong);
       }
 
+      const rolled = state.stage.mode === 'rolled';
+      const colors = groupByColor(state.stage.groups);
+      const anyRerolled = colors.some((c) => c.dice.some((d) => d.rerolled));
       const frag = document.createDocumentFragment();
-      for (const group of state.stage.groups) {
+      for (const { color, total, dice } of colors) {
         const groupEl = document.createElement('div');
         groupEl.className = 'result-group';
 
-        for (const val of group.rolls) {
-          const tile = document.createElement('div');
+        for (const die of dice) {
+          const tile = document.createElement(rolled ? 'button' : 'div');
           tile.className = 'die-tile';
-          if (state.stage.mode === 'staged') tile.classList.add('staged');
-          else if (animateRoll) tile.classList.add('pop');
-          applyDieColorVars(tile, group.color);
+          if (rolled) {
+            const isPicked = picked.has(die.key);
+            tile.type = 'button';
+            tile.dataset.die = die.key;
+            tile.classList.toggle('picked', isPicked);
+            tile.setAttribute('aria-pressed', String(isPicked));
+            tile.setAttribute('aria-label', `${getColorDef(color).label} d${die.sides}: ${die.val}. Pick up to reroll`);
+            if (animateRoll && (die.rerolled || !anyRerolled)) tile.classList.add('pop');
+          } else {
+            tile.classList.add('staged');
+          }
+          applyDieColorVars(tile, color);
 
           const label = document.createElement('span');
           label.className = 'die-label';
-          label.textContent = `d${group.sides}`;
+          label.textContent = `d${die.sides}`;
 
           const valEl = document.createElement('span');
           valEl.className = 'die-val';
-          valEl.textContent = String(val);
+          valEl.textContent = String(die.val);
 
           tile.append(label, valEl);
           groupEl.appendChild(tile);
+        }
+
+        if (rolled && colors.length > 1 && dice.length > 1) {
+          const totalEl = document.createElement('span');
+          totalEl.className = 'color-total';
+          totalEl.textContent = `= ${total}`;
+          groupEl.appendChild(totalEl);
         }
         frag.appendChild(groupEl);
       }
@@ -1514,6 +1704,7 @@
       els.savePresetBtn.disabled = !hasDice;
       els.clearTrayBtn.disabled = !hasDice;
       els.rollBtn.disabled = !hasDice;
+      els.rollBtn.textContent = picked.size > 0 ? `Reroll ${picked.size}` : 'Roll';
 
       if (!hasDice) {
         const ph = document.createElement('span');
@@ -1559,24 +1750,33 @@
         const title = document.createElement('div');
         title.className = 'history-title';
         const formula = formatPoolLabel(entry.pool || []);
-        title.textContent = entry.presetName ? `${entry.presetName} · ${formula}` : formula;
+        const colors = groupByColor(entry.groups);
+        const rerolls = colors.reduce((sum, c) => sum + c.dice.filter((d) => d.rerolled).length, 0);
+        title.textContent = (entry.presetName ? `${entry.presetName} · ${formula}` : formula) +
+          (rerolls ? ` · rerolled ${rerolls}` : '');
 
         const pills = document.createElement('div');
         pills.className = 'history-pills';
-        for (const group of entry.groups) {
-          for (const val of group.rolls) {
+        for (const { color, total, dice } of colors) {
+          for (const die of dice) {
             const chip = document.createElement('span');
-            chip.className = 'mini-die';
-            applyDieColorVars(chip, group.color);
-            chip.textContent = String(val);
+            chip.className = 'mini-die' + (die.rerolled ? ' rerolled' : '');
+            applyDieColorVars(chip, color);
+            chip.textContent = String(die.val);
             pills.appendChild(chip);
+          }
+          if (colors.length > 1 && dice.length > 1) {
+            const sub = document.createElement('span');
+            sub.className = 'mini-total';
+            sub.textContent = `= ${total}`;
+            pills.appendChild(sub);
           }
         }
 
         left.append(title, pills);
 
         const total = document.createElement('div');
-        total.className = 'history-total';
+        total.className = 'history-total' + (colors.length > 1 ? ' minor' : '');
         total.textContent = String(entry.total);
 
         btn.append(left, total);
@@ -1625,6 +1825,7 @@
       els.jokersToggleBtn.classList.toggle('on', state.cards.includeJokers);
       els.drawCountNum.textContent = String(state.cards.drawCount);
 
+      els.copyDrawBtn.classList.toggle('hidden', draws.length === 0);
       els.drawBtn.disabled = remaining === 0;
       els.drawBtn.textContent = remaining === 0 ? 'Deck Empty' : `Draw ${willDraw}`;
 
@@ -1736,7 +1937,9 @@
     });
 
     els.jokersToggleBtn.addEventListener('click', toggleJokers);
-    els.shuffleDeckBtn.addEventListener('click', shuffleFullDeck);
+    els.shuffleDeckBtn.addEventListener('click', () => {
+      if (okToGatherCards('Shuffle the full deck?')) shuffleFullDeck();
+    });
     els.drawDecBtn.addEventListener('click', () => setDrawCount(state.cards.drawCount - 1));
     els.drawIncBtn.addEventListener('click', () => setDrawCount(state.cards.drawCount + 1));
     els.drawResetBtn.addEventListener('click', () => setDrawCount(1));
@@ -1749,7 +1952,20 @@
       pulse(10);
     });
 
+    els.copyRollBtn.addEventListener('click', () => copyText(describeRoll(state.stage.groups), els.copyRollBtn));
+    els.copyDrawBtn.addEventListener('click', () => {
+      copyText(`Cards: ${state.cards.draws[0].map(describeCard).join(', ')}`, els.copyDrawBtn);
+    });
+
+    els.stageDice.addEventListener('click', (e) => {
+      const tile = e.target.closest('button[data-die]');
+      if (tile) togglePicked(tile.dataset.die);
+    });
+
     els.clearLogBtn.addEventListener('click', () => {
+      const count = state.history.length;
+      if (count === 0) return;
+      if (!confirm(`Clear ${count === 1 ? 'the 1 roll' : `all ${count} rolls`} in the log?`)) return;
       state.history = [];
       saveState();
       renderHistory();
