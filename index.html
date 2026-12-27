@@ -88,7 +88,7 @@
     /* Mode Switcher */
     .mode-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -574,7 +574,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      align-content: center;
+      align-content: safe center; /* keeps the top row reachable when it has to scroll */
       gap: 8px;
       overflow-y: auto;
       padding: 4px 0;
@@ -759,6 +759,7 @@
 
     .draw-stepper button {
       height: 100%;
+      padding: 0;
       background: transparent;
       border: 0;
       color: var(--text);
@@ -818,6 +819,66 @@
     }
     .action-btn:disabled {
       opacity: 0.35;
+    }
+
+    /* Coins view */
+    #coinStageBody { padding: 9px 0 6px; }
+    .coin {
+      width: 116px;
+      height: 116px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 3px solid #f0cf6b;
+      background: #6b5212;
+      box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.35);
+      color: #fff3c9;
+      font-family: inherit;
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
+      touch-action: manipulation;
+    }
+    .coin.tails {
+      border-color: #aeb8c9;
+      background: #39414f;
+      color: #eef2f8;
+    }
+    .coin.medium { width: 72px; height: 72px; font-size: 1.6rem; }
+    .coin.small { width: 58px; height: 58px; font-size: 1.3rem; }
+    .coin.compact { width: 48px; height: 48px; font-size: 1.1rem; border-width: 2px; box-shadow: none; }
+    .coin.picked {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      transform: translateY(-3px);
+    }
+    .coin.flip { animation: flip 320ms ease-out; }
+    @keyframes flip {
+      0% { transform: translateY(-14px) rotateX(720deg); opacity: 0.5; }
+      100% { transform: none; opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .coin.flip { animation: none; }
+    }
+
+    .coin-chip {
+      min-width: 28px;
+      padding: 4px 0;
+      border: 1px solid #a88d3e;
+      border-radius: 999px;
+      background: #3d3110;
+      color: #fbe7a8;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .coin-chip.tails { border-color: #6f7a8c; background: #2a303b; color: #dfe5ee; }
+    .coin-chip.reflipped { box-shadow: 0 0 0 1.5px var(--accent); }
+    .discard-row-note {
+      padding-top: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      flex-shrink: 0;
     }
 
     /* Native modal for saving presets */
@@ -895,6 +956,7 @@
   <nav class="mode-tabs" role="tablist" aria-label="Tool mode">
     <button id="tabDice" class="mode-tab active" type="button" role="tab" aria-selected="true">Dice</button>
     <button id="tabCards" class="mode-tab" type="button" role="tab" aria-selected="false">Cards</button>
+    <button id="tabCoins" class="mode-tab" type="button" role="tab" aria-selected="false">Coins</button>
   </nav>
 
   <!-- DICE VIEW -->
@@ -978,6 +1040,39 @@
     </section>
   </main>
 
+  <!-- COINS VIEW -->
+  <main id="coinsView" class="view hidden">
+    <section class="stage card-stage" aria-live="polite">
+      <div class="stage-header">
+        <div id="coinTitle" class="stage-title"></div>
+        <button id="copyFlipBtn" class="chip-btn hidden" type="button">Copy</button>
+      </div>
+      <div id="coinStageBody" class="card-stage-body"></div>
+    </section>
+
+    <section class="card-discard" aria-label="Flip history">
+      <div class="discard-header">
+        <span>Flips (newest first)</span>
+        <span id="coinTally"></span>
+      </div>
+      <div id="flipList" class="discard-list"></div>
+    </section>
+
+    <section class="controls">
+      <div class="card-actions-row">
+        <div class="draw-stepper" aria-label="Coins to flip">
+          <button id="coinDecBtn" type="button" aria-label="Fewer coins">−</button>
+          <button id="coinResetBtn" class="draw-stepper-val" type="button" title="Tap to reset to 1">
+            <span>Coins</span>
+            <strong id="coinCountNum">1</strong>
+          </button>
+          <button id="coinIncBtn" type="button" aria-label="More coins">+</button>
+        </div>
+        <button id="flipBtn" class="action-btn primary" type="button">Flip 1</button>
+      </div>
+    </section>
+  </main>
+
   <dialog id="saveDialog">
     <form id="saveForm" method="dialog">
       <h2 class="dialog-title">Save Setup</h2>
@@ -1003,6 +1098,7 @@
     const LEGACY_KEYS = ['offline_dice_v3', 'offline_dice_v2'];
     const MAX_HISTORY = 50;
     const MAX_POOL_DICE = 50;
+    const MAX_COINS = 20;
 
     const COLORS = {
       gray:   { label: 'Gray',   swatch: '#7d8597', bg: '#353a45', border: '#8b95a7', text: '#f3f4f6' },
@@ -1053,11 +1149,18 @@
         drawCount: 1,
         deck: [],
         draws: [] // Array of draw batches, newest first: [[card, ...], ...]
+      },
+      coins: {
+        count: 1,
+        latest: null, // { sides: ['H' | 'T', ...], reflipped: [position, ...] }
+        flips: [] // Same shape, newest first
       }
     };
 
     // Dice on the stage picked up for a reroll, as "group-die" positions
     const picked = new Set();
+    // Coins picked up for a reflip, by position
+    const pickedCoins = new Set();
 
     const els = {
       statusDot: document.getElementById('statusDot'),
@@ -1066,6 +1169,18 @@
       clearLogBtn: document.getElementById('clearLogBtn'),
       tabDice: document.getElementById('tabDice'),
       tabCards: document.getElementById('tabCards'),
+      tabCoins: document.getElementById('tabCoins'),
+      coinsView: document.getElementById('coinsView'),
+      coinTitle: document.getElementById('coinTitle'),
+      copyFlipBtn: document.getElementById('copyFlipBtn'),
+      coinStageBody: document.getElementById('coinStageBody'),
+      coinTally: document.getElementById('coinTally'),
+      flipList: document.getElementById('flipList'),
+      coinDecBtn: document.getElementById('coinDecBtn'),
+      coinResetBtn: document.getElementById('coinResetBtn'),
+      coinIncBtn: document.getElementById('coinIncBtn'),
+      coinCountNum: document.getElementById('coinCountNum'),
+      flipBtn: document.getElementById('flipBtn'),
       diceView: document.getElementById('diceView'),
       cardsView: document.getElementById('cardsView'),
       presetsBar: document.getElementById('presetsBar'),
@@ -1232,6 +1347,7 @@
           presets: state.presets,
           history: state.history,
           cards: state.cards,
+          coins: state.coins,
           pool: state.pool,
           activePresetId: state.activePresetId,
           stage: state.stage
@@ -1260,6 +1376,15 @@
       if (rolled) state.stage = { ...stage, total: sumGroups(stage.groups) };
     }
 
+    function restoreCoins(saved) {
+      if (!saved) return;
+      const isFlip = (f) => Boolean(f) && Array.isArray(f.sides) && f.sides.length > 0 &&
+        f.sides.length <= MAX_COINS && f.sides.every((c) => c === 'H' || c === 'T') && Array.isArray(f.reflipped);
+      if (Number.isInteger(saved.count)) state.coins.count = Math.max(1, Math.min(MAX_COINS, saved.count));
+      if (isFlip(saved.latest)) state.coins.latest = saved.latest;
+      if (Array.isArray(saved.flips)) state.coins.flips = saved.flips.filter(isFlip).slice(0, MAX_HISTORY);
+    }
+
     function loadState() {
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -1275,7 +1400,7 @@
           return;
         }
         const parsed = JSON.parse(raw);
-        if (parsed.mode === 'dice' || parsed.mode === 'cards') state.mode = parsed.mode;
+        if (['dice', 'cards', 'coins'].includes(parsed.mode)) state.mode = parsed.mode;
         if (parsed.activeColor && COLORS[parsed.activeColor]) {
           state.activeColor = parsed.activeColor;
         }
@@ -1308,6 +1433,7 @@
           state.cards.deck = buildFreshDeck(false);
         }
         restoreTray(parsed);
+        restoreCoins(parsed.coins);
       } catch (_) {
         state.presets = DEFAULT_PRESETS.map((p) => ({ ...p, pool: clonePool(p.pool) }));
         state.cards.deck = buildFreshDeck(false);
@@ -1555,16 +1681,68 @@
       shuffleFullDeck();
     }
 
+    // Coin actions
+    function flipCoin() {
+      return randomInt(2) === 0 ? 'H' : 'T';
+    }
+
+    function tallyCoins(sides) {
+      const heads = sides.filter((c) => c === 'H').length;
+      return { heads, tails: sides.length - heads };
+    }
+
+    function formatTally({ heads, tails }) {
+      return `${heads} ${heads === 1 ? 'head' : 'heads'}, ${tails} ${tails === 1 ? 'tail' : 'tails'}`;
+    }
+
+    function coinWord(side) {
+      return side === 'H' ? 'Heads' : 'Tails';
+    }
+
+    function setCoinCount(next) {
+      state.coins.count = Math.max(1, Math.min(MAX_COINS, next));
+      pickedCoins.clear();
+      saveState();
+      pulse(8);
+      renderCoins();
+    }
+
+    function flipCoins() {
+      const { latest, count } = state.coins;
+      const reflipped = [...pickedCoins].sort((a, b) => a - b);
+      const sides = reflipped.length > 0
+        ? latest.sides.map((side, i) => (pickedCoins.has(i) ? flipCoin() : side))
+        : Array.from({ length: count }, flipCoin);
+      pickedCoins.clear();
+      state.coins.latest = { sides, reflipped };
+      state.coins.flips.unshift(state.coins.latest);
+      if (state.coins.flips.length > MAX_HISTORY) state.coins.flips.pop();
+      saveState();
+      pulse(16);
+      renderCoins(true);
+    }
+
+    function togglePickedCoin(index) {
+      if (!pickedCoins.delete(index)) pickedCoins.add(index);
+      pulse(8);
+      renderCoins();
+      els.coinStageBody.querySelector(`[data-coin="${index}"]`)?.focus({ preventScroll: true });
+    }
+
     // Rendering
     function renderMode() {
-      const isDice = state.mode === 'dice';
-      els.tabDice.classList.toggle('active', isDice);
-      els.tabDice.setAttribute('aria-selected', String(isDice));
-      els.tabCards.classList.toggle('active', !isDice);
-      els.tabCards.setAttribute('aria-selected', String(!isDice));
-      els.diceView.classList.toggle('hidden', !isDice);
-      els.cardsView.classList.toggle('hidden', isDice);
-      els.clearLogBtn.classList.toggle('hidden', !isDice);
+      const tabs = {
+        dice: [els.tabDice, els.diceView],
+        cards: [els.tabCards, els.cardsView],
+        coins: [els.tabCoins, els.coinsView]
+      };
+      for (const [mode, [tab, view]] of Object.entries(tabs)) {
+        const active = state.mode === mode;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+        view.classList.toggle('hidden', !active);
+      }
+      els.clearLogBtn.classList.toggle('hidden', state.mode === 'cards');
     }
 
     function renderSwatches() {
@@ -1881,6 +2059,79 @@
       }
     }
 
+    function renderCoins(animateFlip = false) {
+      const { count, latest, flips } = state.coins;
+      els.coinCountNum.textContent = String(count);
+      els.flipBtn.textContent = pickedCoins.size > 0 ? `Reflip ${pickedCoins.size}` : `Flip ${count}`;
+      els.copyFlipBtn.classList.toggle('hidden', !latest);
+
+      if (!latest) {
+        els.coinTitle.textContent = 'Coins';
+        const empty = document.createElement('div');
+        empty.className = 'stage-empty';
+        empty.textContent = 'Tap Flip below.';
+        els.coinStageBody.replaceChildren(empty);
+      } else {
+        const { sides, reflipped } = latest;
+        els.coinTitle.textContent = sides.length === 1 ? coinWord(sides[0]) : formatTally(tallyCoins(sides));
+        const sizeClass = sides.length === 1 ? '' : sides.length <= 4 ? ' medium' : sides.length <= 10 ? ' small' : ' compact';
+        const frag = document.createDocumentFragment();
+        sides.forEach((side, i) => {
+          const coin = document.createElement('button');
+          const isPicked = pickedCoins.has(i);
+          const landed = animateFlip && (reflipped.length === 0 || reflipped.includes(i));
+          coin.type = 'button';
+          coin.className = `coin${sizeClass}${side === 'T' ? ' tails' : ''}${isPicked ? ' picked' : ''}${landed ? ' flip' : ''}`;
+          coin.dataset.coin = String(i);
+          coin.setAttribute('aria-pressed', String(isPicked));
+          coin.setAttribute('aria-label', `${coinWord(side)}. Pick up to reflip`);
+          coin.textContent = sides.length === 1 ? coinWord(side) : side;
+          frag.appendChild(coin);
+        });
+        els.coinStageBody.replaceChildren(frag);
+      }
+
+      els.coinTally.textContent = flips.length ? formatTally(tallyCoins(flips.flatMap((f) =>
+        (f.reflipped.length ? f.reflipped.map((i) => f.sides[i]) : f.sides)))) : '';
+
+      if (flips.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'Flips appear here. Tap a coin above to pick it up and flip it again.';
+        els.flipList.replaceChildren(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      flips.forEach((flip, idx) => {
+        const row = document.createElement('div');
+        row.className = 'discard-row';
+
+        const num = document.createElement('span');
+        num.className = 'discard-row-idx';
+        num.textContent = `#${flips.length - idx}`;
+
+        const chips = document.createElement('div');
+        chips.className = 'discard-row-cards';
+        flip.sides.forEach((side, i) => {
+          const chip = document.createElement('span');
+          chip.className = 'coin-chip' + (side === 'T' ? ' tails' : '') + (flip.reflipped.includes(i) ? ' reflipped' : '');
+          chip.textContent = side;
+          chips.appendChild(chip);
+        });
+        row.append(num, chips);
+
+        if (flip.reflipped.length > 0) {
+          const note = document.createElement('span');
+          note.className = 'discard-row-note';
+          note.textContent = `reflipped ${flip.reflipped.length}`;
+          row.appendChild(note);
+        }
+        frag.appendChild(row);
+      });
+      els.flipList.replaceChildren(frag);
+    }
+
     function renderControls() {
       els.hapticsBtn.classList.toggle('on', state.haptics);
     }
@@ -1893,6 +2144,7 @@
       renderTray();
       renderHistory();
       renderCards(false);
+      renderCoins();
       renderControls();
     }
 
@@ -1908,6 +2160,26 @@
       saveState();
       pulse(8);
       renderMode();
+    });
+
+    els.tabCoins.addEventListener('click', () => {
+      state.mode = 'coins';
+      saveState();
+      pulse(8);
+      renderMode();
+    });
+
+    els.coinDecBtn.addEventListener('click', () => setCoinCount(state.coins.count - 1));
+    els.coinIncBtn.addEventListener('click', () => setCoinCount(state.coins.count + 1));
+    els.coinResetBtn.addEventListener('click', () => setCoinCount(1));
+    els.flipBtn.addEventListener('click', flipCoins);
+    els.coinStageBody.addEventListener('click', (e) => {
+      const coin = e.target.closest('button[data-coin]');
+      if (coin) togglePickedCoin(Number(coin.dataset.coin));
+    });
+    els.copyFlipBtn.addEventListener('click', () => {
+      const { sides } = state.coins.latest;
+      copyText(`${sides.length === 1 ? 'Coin' : 'Coins'}: ${sides.map(coinWord).join(', ')}`, els.copyFlipBtn);
     });
 
     els.swatchRow.addEventListener('click', (e) => {
@@ -1963,12 +2235,16 @@
     });
 
     els.clearLogBtn.addEventListener('click', () => {
-      const count = state.history.length;
+      const isCoins = state.mode === 'coins';
+      const count = isCoins ? state.coins.flips.length : state.history.length;
+      const noun = isCoins ? 'flip' : 'roll';
       if (count === 0) return;
-      if (!confirm(`Clear ${count === 1 ? 'the 1 roll' : `all ${count} rolls`} in the log?`)) return;
-      state.history = [];
+      if (!confirm(`Clear ${count === 1 ? `the 1 ${noun}` : `all ${count} ${noun}s`} in the log?`)) return;
+      if (isCoins) state.coins.flips = [];
+      else state.history = [];
       saveState();
-      renderHistory();
+      if (isCoins) renderCoins();
+      else renderHistory();
       pulse(8);
     });
 
