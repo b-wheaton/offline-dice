@@ -370,19 +370,75 @@
 
     .history-item {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      align-items: stretch;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .history-load {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 2px 8px 10px;
       color: var(--text);
       text-align: left;
-      width: 100%;
       touch-action: manipulation;
     }
-    .history-item:active { background: var(--surface-active); }
+    .history-load:active { background: var(--surface-active); }
+
+    .history-side {
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .log-time {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .row-copy {
+      width: 44px;
+      min-height: 44px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      color: var(--muted);
+      touch-action: manipulation;
+    }
+    .row-copy:active { background: var(--surface-active); }
+    .row-copy svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .row-copy .tick { display: none; }
+    .row-copy.done { color: var(--ready); }
+    .row-copy.done .tick { display: block; }
+    .row-copy.done .pages { display: none; }
+    .discard-row .row-copy { margin: -8px -8px -8px 0; }
+    .discard-row .log-time { padding-top: 7px; }
+
+    .reroll-hint {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+    }
 
     .history-left {
       min-width: 0;
@@ -915,6 +971,9 @@
       .dice-grid { gap: 6px; }
       .die-btn { height: 46px; }
       #diceView .stage { min-height: 100px; padding: 8px 12px; gap: 6px; }
+      .reroll-hint { display: none; }
+      .history-load { padding-top: 5px; padding-bottom: 5px; }
+      .match-card { min-height: 38px; }
       .stage-dice.solo .die-tile { min-width: 74px; padding: 6px 8px 8px; }
       .stage-dice.solo .die-val { font-size: 2.1rem; }
       .stage-dice.few .die-tile { min-width: 50px; padding: 5px 6px 6px; }
@@ -946,6 +1005,42 @@
       margin: 0 0 12px;
       font-size: 0.8rem;
       color: var(--muted);
+    }
+
+    /* Settings and deck matching */
+    .settings-list { display: grid; gap: 8px; }
+    .settings-list .dialog-btn { min-height: 48px; text-align: left; }
+    .settings-list .dialog-btn.on { border-color: var(--accent); }
+
+    #matchDialog {
+      width: min(420px, calc(100vw - 20px));
+      max-height: calc(100dvh - 20px);
+      padding: 16px 14px;
+      overflow: hidden;
+    }
+    #matchDialog[open] { display: flex; flex-direction: column; }
+    .match-grid { overflow-y: auto; min-height: 0; display: grid; gap: 10px; }
+    .match-suit { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .match-suit.jokers { grid-template-columns: 1fr 1fr; }
+    .match-card {
+      min-height: 42px;
+      padding: 0;
+      background: var(--bg);
+      border: 1px solid #4a5264;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+    .match-card.red { color: var(--card-red); }
+    .match-card.gone {
+      background: transparent;
+      border-style: dashed;
+      border-color: var(--border);
+      color: var(--muted);
+      text-decoration: line-through;
+      opacity: 0.6;
     }
 
     .dialog-note { margin: 10px 0 0; }
@@ -994,7 +1089,7 @@
     </div>
     <button id="updateBtn" class="chip-btn update hidden" type="button">Update ready</button>
     <div class="header-actions">
-      <button id="hapticsBtn" class="chip-btn on" type="button">Haptics</button>
+      <button id="settingsBtn" class="chip-btn" type="button">Settings</button>
       <button id="clearLogBtn" class="chip-btn" type="button">Clear Log</button>
     </div>
   </header>
@@ -1018,6 +1113,7 @@
         </div>
       </div>
       <div id="stageDice" class="stage-dice"></div>
+      <div id="rerollHint" class="reroll-hint hidden">Tap any dice to pick them up and reroll them.</div>
     </section>
 
     <section id="historyList" class="history" aria-label="Roll history"></section>
@@ -1061,8 +1157,8 @@
 
     <section class="card-discard" aria-label="Drawn cards">
       <div class="discard-header">
-        <span>Drawn Pile (newest draw first)</span>
-        <span id="drawnCount">0 drawn</span>
+        <span><span id="drawnCount">0 drawn</span>, newest first</span>
+        <button id="matchDeckBtn" class="chip-btn" type="button">Match real deck</button>
       </div>
       <div id="discardList" class="discard-list"></div>
     </section>
@@ -1118,6 +1214,31 @@
       </div>
     </section>
   </main>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle" class="dialog-title">Settings</h2>
+    <div class="settings-list">
+      <button id="hapticsBtn" class="dialog-btn" type="button"></button>
+      <button id="saveBackupBtn" class="dialog-btn" type="button">Save a backup file</button>
+      <button id="loadBackupBtn" class="dialog-btn" type="button">Load a backup file</button>
+    </div>
+    <input id="backupFile" class="hidden" type="file">
+    <p id="backupNote" class="dialog-sub dialog-note" role="status"></p>
+    <div class="dialog-actions">
+      <button id="closeSettingsBtn" class="dialog-btn primary" type="button">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="matchDialog" aria-labelledby="matchTitle">
+    <h2 id="matchTitle" class="dialog-title">Match your real deck</h2>
+    <p class="dialog-sub">Crossed-out cards are already drawn. Tap a card to change it.</p>
+    <div id="matchGrid" class="match-grid"></div>
+    <p id="matchCount" class="dialog-sub dialog-note" role="status"></p>
+    <div class="dialog-actions">
+      <button id="cancelMatchBtn" class="dialog-btn" type="button">Cancel</button>
+      <button id="saveMatchBtn" class="dialog-btn primary" type="button">Save</button>
+    </div>
+  </dialog>
 
   <dialog id="saveDialog">
     <form id="saveForm" method="dialog">
@@ -1181,6 +1302,7 @@
       mode: 'dice',
       activeColor: 'gray',
       haptics: true,
+      rerollHints: 5, // Rolls left that show the reroll hint; 0 once dice have been picked up
       pool: [],
       activePresetId: null,
       stage: {
@@ -1195,7 +1317,8 @@
         includeJokers: false,
         drawCount: 1,
         deck: [],
-        draws: [] // Array of draw batches, newest first: [[card, ...], ...]
+        draws: [], // Array of draw batches, newest first: [[card, ...], ...]
+        marked: [] // Cards marked as already drawn from a real deck
       },
       coins: {
         count: 1,
@@ -1208,12 +1331,27 @@
     const picked = new Set();
     // Coins picked up for a reflip, by position
     const pickedCoins = new Set();
+    let showRerollHint = false;
 
     const els = {
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
       updateBtn: document.getElementById('updateBtn'),
       hapticsBtn: document.getElementById('hapticsBtn'),
+      settingsBtn: document.getElementById('settingsBtn'),
+      settingsDialog: document.getElementById('settingsDialog'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      saveBackupBtn: document.getElementById('saveBackupBtn'),
+      loadBackupBtn: document.getElementById('loadBackupBtn'),
+      backupFile: document.getElementById('backupFile'),
+      backupNote: document.getElementById('backupNote'),
+      rerollHint: document.getElementById('rerollHint'),
+      matchDeckBtn: document.getElementById('matchDeckBtn'),
+      matchDialog: document.getElementById('matchDialog'),
+      matchGrid: document.getElementById('matchGrid'),
+      matchCount: document.getElementById('matchCount'),
+      cancelMatchBtn: document.getElementById('cancelMatchBtn'),
+      saveMatchBtn: document.getElementById('saveMatchBtn'),
       clearLogBtn: document.getElementById('clearLogBtn'),
       tabDice: document.getElementById('tabDice'),
       tabCards: document.getElementById('tabCards'),
@@ -1280,7 +1418,7 @@
       return randomInt(sides) + 1;
     }
 
-    function buildFreshDeck(includeJokers) {
+    function allCards(includeJokers) {
       const deck = [];
       for (const suit of SUITS) {
         for (const rank of RANKS) {
@@ -1296,6 +1434,11 @@
         deck.push({ rank: 'JKR', suit: '★', red: true, joker: true });
         deck.push({ rank: 'JKR', suit: '★', red: false, joker: true });
       }
+      return deck;
+    }
+
+    function buildFreshDeck(includeJokers) {
+      const deck = allCards(includeJokers);
       for (let i = deck.length - 1; i > 0; i--) {
         const j = randomInt(i + 1);
         [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -1359,25 +1502,75 @@
       return card.joker ? `${card.red ? 'Red' : 'Black'} Joker` : `${card.rank}${card.suit}`;
     }
 
-    async function copyText(text, btn) {
-      let ok = true;
+    function describeDraw(cards) {
+      return `Cards: ${cards.map(describeCard).join(', ')}`;
+    }
+
+    function describeFlip(sides) {
+      return `${sides.length === 1 ? 'Coin' : 'Coins'}: ${sides.map(coinWord).join(', ')}`;
+    }
+
+    async function writeClipboard(text) {
       try {
         await navigator.clipboard.writeText(text);
+        return true;
       } catch (_) {
         const box = document.createElement('textarea');
         box.value = text;
         document.body.appendChild(box);
         box.select();
-        ok = document.execCommand('copy');
+        const ok = document.execCommand('copy');
         box.remove();
+        return ok;
       }
+    }
+
+    async function copyText(text, btn) {
       pulse(10);
-      btn.textContent = ok ? 'Copied' : 'Failed';
+      btn.textContent = (await writeClipboard(text)) ? 'Copied' : 'Failed';
       setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
     }
 
+    function cardKey(card) {
+      return card.joker ? `joker-${card.red ? 'red' : 'black'}` : `${card.rank}${card.suit}`;
+    }
+
+    // "6:40 PM" today, "Dec 26, 6:40 PM" before that
+    function formatWhen(at) {
+      const date = new Date(at);
+      const time = { hour: 'numeric', minute: '2-digit' };
+      return date.toDateString() === new Date().toDateString()
+        ? date.toLocaleTimeString([], time)
+        : date.toLocaleString([], { month: 'short', day: 'numeric', ...time });
+    }
+
+    // Entries saved before times were added have none
+    function createTimeEl(at) {
+      const el = document.createElement('div');
+      el.className = 'log-time';
+      if (Number.isFinite(at)) el.textContent = formatWhen(at);
+      return el;
+    }
+
+    function createCopyBtn(getText, name) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'row-copy';
+      btn.setAttribute('aria-label', name);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<g class="pages"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></g>' +
+        '<path class="tick" d="M4 12l6 6L20 6"/></svg>';
+      btn.addEventListener('click', async () => {
+        pulse(10);
+        if (!(await writeClipboard(getText()))) return;
+        btn.classList.add('done');
+        setTimeout(() => btn.classList.remove('done'), 1500);
+      });
+      return btn;
+    }
+
     function totalDrawnCards() {
-      return state.cards.draws.reduce((sum, batch) => sum + batch.length, 0);
+      return state.cards.draws.reduce((sum, batch) => sum + batch.length, state.cards.marked.length);
     }
 
     function pulse(ms = 14) {
@@ -1386,20 +1579,25 @@
       }
     }
 
+    function snapshot() {
+      return {
+        mode: state.mode,
+        activeColor: state.activeColor,
+        haptics: state.haptics,
+        rerollHints: state.rerollHints,
+        presets: state.presets,
+        history: state.history,
+        cards: state.cards,
+        coins: state.coins,
+        pool: state.pool,
+        activePresetId: state.activePresetId,
+        stage: state.stage
+      };
+    }
+
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          mode: state.mode,
-          activeColor: state.activeColor,
-          haptics: state.haptics,
-          presets: state.presets,
-          history: state.history,
-          cards: state.cards,
-          coins: state.coins,
-          pool: state.pool,
-          activePresetId: state.activePresetId,
-          stage: state.stage
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
       } catch (_) {}
     }
 
@@ -1453,6 +1651,7 @@
           state.activeColor = parsed.activeColor;
         }
         if (typeof parsed.haptics === 'boolean') state.haptics = parsed.haptics;
+        if (Number.isInteger(parsed.rerollHints)) state.rerollHints = parsed.rerollHints;
         if (Array.isArray(parsed.presets)) {
           state.presets = parsed.presets;
         } else {
@@ -1469,6 +1668,7 @@
             : 1;
           state.cards.deck = parsed.cards.deck;
 
+          if (Array.isArray(parsed.cards.marked)) state.cards.marked = parsed.cards.marked;
           if (Array.isArray(parsed.cards.draws)) {
             state.cards.draws = parsed.cards.draws;
           } else if (Array.isArray(parsed.cards.drawn) && parsed.cards.drawn.length > 0) {
@@ -1583,6 +1783,8 @@
     function showRoll(presetName, groups) {
       const total = sumGroups(groups);
       picked.clear();
+      showRerollHint = state.rerollHints > 0;
+      state.rerollHints = Math.max(0, state.rerollHints - 1);
 
       state.stage = {
         mode: 'rolled',
@@ -1595,7 +1797,8 @@
         presetName,
         pool: clonePool(state.pool),
         groups,
-        total
+        total,
+        at: Date.now()
       });
       if (state.history.length > MAX_HISTORY) state.history.pop();
 
@@ -1606,6 +1809,11 @@
 
     function togglePicked(key) {
       if (!picked.delete(key)) picked.add(key);
+      showRerollHint = false;
+      if (state.rerollHints > 0) {
+        state.rerollHints = 0;
+        saveState();
+      }
       pulse(8);
       renderStage();
       renderTray();
@@ -1719,6 +1927,7 @@
       if (state.cards.drawCount > maxDeck) state.cards.drawCount = maxDeck;
       state.cards.deck = buildFreshDeck(state.cards.includeJokers);
       state.cards.draws = [];
+      state.cards.marked = [];
       saveState();
       pulse(20);
       renderCards(false);
@@ -1728,6 +1937,153 @@
       if (!okToGatherCards(state.cards.includeJokers ? 'Remove the jokers and reshuffle?' : 'Add the jokers and reshuffle?')) return;
       state.cards.includeJokers = !state.cards.includeJokers;
       shuffleFullDeck();
+    }
+
+    // Matching a real deck: nothing changes until Save
+    let matchDrawn = new Set();
+
+    function openMatchDialog() {
+      matchDrawn = new Set([...state.cards.draws.flat(), ...state.cards.marked].map(cardKey));
+      renderMatchGrid();
+      els.matchDialog.showModal();
+      els.matchGrid.scrollTop = 0;
+    }
+
+    function renderMatchGrid() {
+      const suits = new Map();
+      for (const card of allCards(state.cards.includeJokers)) {
+        const key = card.joker ? 'jokers' : card.suit;
+        if (!suits.has(key)) suits.set(key, []);
+        suits.get(key).push(card);
+      }
+      els.matchGrid.replaceChildren(...[...suits].map(([suit, cards]) => {
+        const block = document.createElement('div');
+        block.className = 'match-suit' + (suit === 'jokers' ? ' jokers' : '');
+        for (const card of cards) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.card = cardKey(card);
+          btn.className = 'match-card' + (card.red ? ' red' : '');
+          btn.textContent = describeCard(card);
+          block.appendChild(btn);
+        }
+        return block;
+      }));
+      updateMatchGrid();
+    }
+
+    function updateMatchGrid() {
+      const buttons = els.matchGrid.querySelectorAll('button');
+      for (const btn of buttons) {
+        const gone = matchDrawn.has(btn.dataset.card);
+        btn.classList.toggle('gone', gone);
+        btn.setAttribute('aria-pressed', String(gone));
+        btn.setAttribute('aria-label', `${btn.textContent}, already drawn`);
+      }
+      els.matchCount.textContent = `${matchDrawn.size} drawn, ${buttons.length - matchDrawn.size} left in the deck`;
+    }
+
+    function saveMatch() {
+      const { cards } = state;
+      const stays = (card) => matchDrawn.has(cardKey(card));
+      const returned = [...cards.draws.flat(), ...cards.marked].filter((c) => !stays(c));
+      const newlyDrawn = cards.deck.filter(stays);
+      cards.draws = cards.draws.map((batch) => batch.filter(stays)).filter((batch) => batch.length > 0);
+      cards.marked = [...cards.marked.filter(stays), ...newlyDrawn];
+      cards.deck = cards.deck.filter((c) => !stays(c));
+      // The rest of the deck keeps its order; returned cards go in at random places
+      for (const card of returned) cards.deck.splice(randomInt(cards.deck.length + 1), 0, card);
+      saveState();
+      pulse(12);
+      els.matchDialog.close();
+      renderCards(false);
+    }
+
+    // Backup
+    function isPool(pool) {
+      return Array.isArray(pool) && pool.length > 0 &&
+        pool.every((g) => isSavedGroup(g) && Number.isInteger(g.count) && g.count > 0) &&
+        totalPoolDice(pool) <= MAX_POOL_DICE;
+    }
+
+    function isLogEntry(entry) {
+      return Boolean(entry) && isPool(entry.pool) && Number.isInteger(entry.total) &&
+        Array.isArray(entry.groups) && entry.groups.every((g) => isSavedGroup(g) &&
+          Array.isArray(g.rolls) && g.rolls.every(Number.isInteger));
+    }
+
+    // The saved cards rebuilt from a clean deck, or null if they aren't one whole deck
+    function readCards(saved) {
+      if (!saved || !Array.isArray(saved.deck) || !Array.isArray(saved.draws)) return null;
+      const includeJokers = Boolean(saved.includeJokers);
+      const unused = new Map(allCards(includeJokers).map((c) => [cardKey(c), c]));
+      const take = (list) => list.map((c) => {
+        const key = cardKey(c);
+        const card = unused.get(key);
+        if (!card) throw new Error('Not a whole deck');
+        unused.delete(key);
+        return card;
+      });
+      try {
+        const cards = {
+          includeJokers,
+          drawCount: saved.drawCount,
+          deck: take(saved.deck),
+          draws: saved.draws.map(take).filter((batch) => batch.length > 0),
+          marked: take(Array.isArray(saved.marked) ? saved.marked : [])
+        };
+        return unused.size === 0 ? cards : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveBackup() {
+      const now = new Date();
+      const file = new Blob(
+        [JSON.stringify({ app: 'offline-dice', saved: now.toISOString(), data: snapshot() }, null, 2)],
+        { type: 'application/json' }
+      );
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = `dice-backup-${now.toLocaleDateString('en-CA')}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      els.backupNote.textContent = `Saved as ${link.download} in your downloads.`;
+    }
+
+    async function loadBackup(file) {
+      let data = null;
+      let saved = null;
+      try {
+        const backup = JSON.parse(await file.text());
+        const cards = readCards(backup.data?.cards);
+        if (backup.app === 'offline-dice' && cards) {
+          saved = new Date(backup.saved);
+          data = {
+            ...backup.data,
+            cards,
+            presets: (Array.isArray(backup.data.presets) ? backup.data.presets : [])
+              .filter((p) => p && typeof p.name === 'string' && typeof p.id === 'string' && isPool(p.pool)),
+            history: (Array.isArray(backup.data.history) ? backup.data.history : []).filter(isLogEntry)
+          };
+        }
+      } catch (_) {}
+      if (!data) {
+        els.backupNote.textContent = 'That file is not a complete backup from this app. Nothing was changed.';
+        return;
+      }
+      const when = Number.isNaN(saved.getTime()) ? '' : ` from ${saved.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+      if (!confirm(`Load the backup${when}? It replaces your current setups, logs, tray, deck and coins.`)) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {
+        els.backupNote.textContent = 'This phone would not save the backup. Nothing was changed.';
+        return;
+      }
+      location.reload();
     }
 
     // Coin actions
@@ -1763,7 +2119,7 @@
         ? latest.sides.map((side, i) => (pickedCoins.has(i) ? flipCoin() : side))
         : Array.from({ length: count }, flipCoin);
       pickedCoins.clear();
-      state.coins.latest = { sides, reflipped };
+      state.coins.latest = { sides, reflipped, at: Date.now() };
       state.coins.flips.unshift(state.coins.latest);
       if (state.coins.flips.length > MAX_HISTORY) state.coins.flips.pop();
       saveState();
@@ -1877,6 +2233,7 @@
       els.stageSummary.replaceChildren();
       els.stageSummary.classList.remove('minor');
       els.copyRollBtn.classList.toggle('hidden', state.stage.mode !== 'rolled');
+      els.rerollHint.classList.toggle('hidden', state.stage.mode !== 'rolled' || !showRerollHint);
 
       if (state.stage.mode === 'empty') {
         els.stageTitle.textContent = 'Dice Tray';
@@ -1995,9 +2352,12 @@
 
       const frag = document.createDocumentFragment();
       for (const entry of state.history) {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'history-item';
+        btn.className = 'history-load';
 
         const left = document.createElement('div');
         left.className = 'history-left';
@@ -2034,9 +2394,14 @@
         total.className = 'history-total' + (colors.length > 1 ? ' minor' : '');
         total.textContent = String(entry.total);
 
-        btn.append(left, total);
+        const side = document.createElement('div');
+        side.className = 'history-side';
+        side.append(total, createTimeEl(entry.at));
+
+        btn.append(left, side);
         btn.addEventListener('click', () => loadHistoryEntry(entry));
-        frag.appendChild(btn);
+        item.append(btn, createCopyBtn(() => describeRoll(entry.groups), 'Copy this roll'));
+        frag.appendChild(item);
       }
       els.historyList.replaceChildren(frag);
     }
@@ -2088,7 +2453,9 @@
       if (draws.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'stage-empty';
-        empty.textContent = 'Freshly shuffled. Tap Draw below.';
+        empty.textContent = state.cards.marked.length > 0
+          ? 'Matched to your real deck. Tap Draw below.'
+          : 'Freshly shuffled. Tap Draw below.';
         els.cardStageBody.replaceChildren(empty);
       } else {
         const latestBatch = draws[0];
@@ -2104,25 +2471,25 @@
       }
 
       // Discard pile with line break per draw (newest draw first)
-      if (draws.length === 0) {
+      if (totalDrawn === 0) {
         const empty = document.createElement('div');
         empty.className = 'history-empty';
         empty.textContent = 'Drawn cards appear here until you shuffle.';
         els.discardList.replaceChildren(empty);
       } else {
         const frag = document.createDocumentFragment();
-        draws.forEach((batch, idx) => {
+        const addRow = (labelText, cards, canCopy) => {
           const row = document.createElement('div');
           row.className = 'discard-row';
 
           const num = document.createElement('span');
           num.className = 'discard-row-idx';
-          num.textContent = `#${draws.length - idx}`;
+          num.textContent = labelText;
 
           const cardsWrap = document.createElement('div');
           cardsWrap.className = 'discard-row-cards';
 
-          for (const c of batch) {
+          for (const c of cards) {
             const chip = document.createElement('span');
             chip.className = 'card-chip' + (c.red ? ' red' : '');
             chip.textContent = c.joker ? (c.red ? '★ Red JKR' : '★ Blk JKR') : `${c.rank}${c.suit}`;
@@ -2130,8 +2497,11 @@
           }
 
           row.append(num, cardsWrap);
+          if (canCopy) row.appendChild(createCopyBtn(() => describeDraw(cards), 'Copy this draw'));
           frag.appendChild(row);
-        });
+        };
+        draws.forEach((batch, idx) => addRow(`#${draws.length - idx}`, batch, true));
+        if (state.cards.marked.length > 0) addRow('Marked', state.cards.marked, false);
         els.discardList.replaceChildren(frag);
       }
     }
@@ -2204,6 +2574,7 @@
           note.textContent = `reflipped ${flip.reflipped.length}`;
           row.appendChild(note);
         }
+        row.append(createTimeEl(flip.at), createCopyBtn(() => describeFlip(flip.sides), 'Copy this flip'));
         frag.appendChild(row);
       });
       els.flipList.replaceChildren(frag);
@@ -2211,6 +2582,7 @@
 
     function renderControls() {
       els.hapticsBtn.classList.toggle('on', state.haptics);
+      els.hapticsBtn.textContent = `Vibration: ${state.haptics ? 'On' : 'Off'}`;
     }
 
     function renderAll(animateRoll = false) {
@@ -2256,7 +2628,7 @@
     });
     els.copyFlipBtn.addEventListener('click', () => {
       const { sides } = state.coins.latest;
-      copyText(`${sides.length === 1 ? 'Coin' : 'Coins'}: ${sides.map(coinWord).join(', ')}`, els.copyFlipBtn);
+      copyText(describeFlip(sides), els.copyFlipBtn);
     });
 
     els.swatchRow.addEventListener('click', (e) => {
@@ -2294,6 +2666,30 @@
     els.drawResetBtn.addEventListener('click', () => setDrawCount(1));
     els.drawBtn.addEventListener('click', drawCards);
 
+    els.settingsBtn.addEventListener('click', () => {
+      els.backupNote.textContent = 'Your setups, logs and deck are only on this device. A backup file keeps a copy.';
+      els.settingsDialog.showModal();
+    });
+    els.closeSettingsBtn.addEventListener('click', () => els.settingsDialog.close());
+    els.saveBackupBtn.addEventListener('click', saveBackup);
+    els.loadBackupBtn.addEventListener('click', () => els.backupFile.click());
+    els.backupFile.addEventListener('change', () => {
+      const [file] = els.backupFile.files;
+      if (file) loadBackup(file);
+      els.backupFile.value = '';
+    });
+
+    els.matchDeckBtn.addEventListener('click', openMatchDialog);
+    els.cancelMatchBtn.addEventListener('click', () => els.matchDialog.close());
+    els.saveMatchBtn.addEventListener('click', saveMatch);
+    els.matchGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-card]');
+      if (!btn) return;
+      if (!matchDrawn.delete(btn.dataset.card)) matchDrawn.add(btn.dataset.card);
+      pulse(8);
+      updateMatchGrid();
+    });
+
     els.hapticsBtn.addEventListener('click', () => {
       state.haptics = !state.haptics;
       saveState();
@@ -2303,7 +2699,7 @@
 
     els.copyRollBtn.addEventListener('click', () => copyText(describeRoll(state.stage.groups), els.copyRollBtn));
     els.copyDrawBtn.addEventListener('click', () => {
-      copyText(`Cards: ${state.cards.draws[0].map(describeCard).join(', ')}`, els.copyDrawBtn);
+      copyText(describeDraw(state.cards.draws[0]), els.copyDrawBtn);
     });
 
     els.stageDice.addEventListener('click', (e) => {
